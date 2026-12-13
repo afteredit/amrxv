@@ -43,6 +43,10 @@ void main() {
       readAccessToken: () async => 'access-token-abc',
       readDeviceId: () async => 'device-1',
     );
+    // The engine holds its own reference, so rebuild it around the client
+    // that actually talks to the stub server.
+    sync.dispose();
+    sync = SyncEngine(api: api, db: db, repos: repos);
   }
 
   setUp(() {

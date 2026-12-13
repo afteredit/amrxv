@@ -112,7 +112,8 @@ void main() {
     test('weekStart puts Saturday at index 0', () {
       expect(Jalali.weekStart(DateTime(2026, 12, 12)), DateTime(2026, 12, 12));
       expect(Jalali.weekStart(DateTime(2026, 12, 13)), DateTime(2026, 12, 12));
-      expect(Jalali.weekStart(DateTime(2026, 12, 18)), DateTime(2026, 12, 18));
+      // Friday belongs to the week that began the previous Saturday.
+      expect(Jalali.weekStart(DateTime(2026, 12, 18)), DateTime(2026, 12, 12));
     });
 
     test('instance weekday is Saturday-based', () {

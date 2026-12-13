@@ -42,7 +42,7 @@ class Repositories {
     final sql = 'SELECT * FROM tasks '
         '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'} '
         "ORDER BY CASE status WHEN 'doing' THEN 0 WHEN 'todo' THEN 1 ELSE 2 END, "
-        'CASE priority DESC END, '
+        'priority DESC, '
         'COALESCE(due_date, start_date, created_at) ASC';
     return db
         .select(sql, params)

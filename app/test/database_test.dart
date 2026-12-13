@@ -82,11 +82,12 @@ void main() {
 
     test('save bumps version and enqueues a sync operation', () {
       repos.saveTask(makeTask());
-      expect(repos.task('t1')!.version, 1);
+      // saveTask() bumps the revision counter on every write.
+      expect(repos.task('t1')!.version, 2);
       expect(db.pendingCount, 1);
 
       repos.saveTask(repos.task('t1')!..title = 'Changed');
-      expect(repos.task('t1')!.version, 2);
+      expect(repos.task('t1')!.version, 3);
       expect(db.pendingCount, 1, reason: 'same entity+op is deduplicated');
       expect(repos.task('t1')!.title, 'Changed');
     });
