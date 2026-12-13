@@ -203,3 +203,52 @@ jobs:
           path: AMIR-OS-APK.apk
           if-no-files-found: error
           retention-days: 30
+
+  # Release Windows EXE, on demand: push with "[exe]" in the commit message.
+  build-windows:
+    name: Build Windows EXE
+    needs: analyze-and-test
+    if: ${{ contains(github.event.head_commit.message, '[exe]') }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Generate platform scaffolding
+        run: |
+          flutter create --platforms=windows --org com.amiros --project-name amir_os .
+          git checkout -- windows pubspec.yaml lib analysis_options.yaml assets 2>$null
+          if (Test-Path test/widget_test.dart) { Remove-Item test/widget_test.dart }
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build release EXE
+        run: flutter build windows --release
+
+      - name: Collect the build
+        run: |
+          $out = "../AMIR-OS-Windows"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/release/* $out
+          Get-ChildItem $out | Select-Object Name, Length
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMIR-OS-Windows
+          path: AMIR-OS-Windows
+          if-no-files-found: error
+          retention-days: 30

@@ -107,9 +107,33 @@ CI runs exactly these two commands on every push. See
 
 ### Release builds
 
-`.github/workflows/build.yml` is `workflow_dispatch` with three inputs:
-`build_apk`, `build_exe` and an optional `tag`. It uploads the APK and the
-Windows release folder as artifacts.
+Release builds run from the same workflow, gated by a marker in the commit
+message (so ordinary pushes stay fast):
+
+| Marker in the commit message | Job |
+| --- | --- |
+| `[apk]` | `flutter build apk --release` → artifact `AMIR-OS-APK` |
+| `[exe]` | `flutter build windows --release` → artifact `AMIR-OS-Windows` |
+
+```bash
+git commit -m "chore: cut a build [apk] [exe]"
+git push
+```
+
+Both jobs need `analyze-and-test` to pass first. The APK is signed with the
+debug key so it installs straight from the artifact; swap in a real keystore
+before publishing to a store.
+
+---
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — layers, state flow, shells,
+  platform channels, testing.
+- [`docs/backend.md`](docs/backend.md) — Apps Script deploy, contract,
+  security model, sheet layout.
+- [`docs/sync.md`](docs/sync.md) — outbound queue, one sync cycle,
+  reconciliation, conflicts, transport.
 
 ---
 
