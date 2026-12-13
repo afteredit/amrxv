@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain
+        run: flutter --version
+
+      - name: Generate platform scaffolding
+        # The repository carries the custom Android/Windows sources; flutter
+        # create fills in whatever else the build needs (gradle wrapper,
+        # res/values, styles, ...). git checkout then restores our files so
+        # the customisations are never overwritten.
+        run: |
+          flutter create --platforms=android,windows --org com.amiros --project-name amir_os .
+          git checkout -- android windows pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+
+      - name: Install system SQLite (unit tests link against libsqlite3)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libsqlite3-0 libsqlite3-dev
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        # Errors fail the build; style lints are reported but non-fatal.
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run tests
+        run: flutter test --reporter expanded
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: app/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
