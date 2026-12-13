@@ -107,8 +107,16 @@ CI runs exactly these two commands on every push. See
 
 ### Release builds
 
-Release builds run from the same workflow, gated by a marker in the commit
-message (so ordinary pushes stay fast):
+Release builds run from the same workflow and are opt-in, so an ordinary
+push stays fast. Two ways to start one:
+
+**1. The Run workflow button (easiest)**
+
+Actions → **CI** → **Run workflow**, tick *Build the release APK* and/or
+*Build the Windows release EXE*, then *Run workflow*. Download the result
+from the run's **Artifacts** section.
+
+**2. A commit-message marker**
 
 | Marker in the commit message | Job |
 | --- | --- |

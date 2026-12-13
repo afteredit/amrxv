@@ -4,7 +4,18 @@ on:
   push:
     branches: ['**']
   pull_request:
+  # Manual runs: Actions → CI → Run workflow. The build jobs below are opt-in
+  # so an ordinary manual run still only costs an analyze + test cycle.
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: Build the release APK
+        type: boolean
+        default: false
+      build_exe:
+        description: Build the Windows release EXE
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -139,7 +150,7 @@ jobs:
   build-apk:
     name: Build APK
     needs: analyze-and-test
-    if: ${{ contains(github.event.head_commit.message, '[apk]') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -208,7 +219,7 @@ jobs:
   build-windows:
     name: Build Windows EXE
     needs: analyze-and-test
-    if: ${{ contains(github.event.head_commit.message, '[exe]') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_exe) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[exe]')) }}
     # windows-latest now ships Visual Studio 2026 (v18), which Flutter 3.24.5
     # does not recognise — it falls back to the "Visual Studio 16 2019"
     # generator and CMake fails (flutter/flutter#178648). The 2022 image has
