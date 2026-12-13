@@ -49,13 +49,38 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      # Each step writes its output into the job summary so failures are
+      # readable from the API, and re-raises the real exit code (a plain
+      # `cmd | tee` would report tee's status and mask the failure).
       - name: Analyze
-        # Errors fail the build; style lints are reported but non-fatal.
-        # Output is tee'd so it survives as an artifact when the step fails.
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee "$RUNNER_TEMP/analyze.log"
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings > "$RUNNER_TEMP/analyze.log" 2>&1
+          status=$?
+          {
+            echo '## flutter analyze (exit '$status')'
+            echo '```'
+            cat "$RUNNER_TEMP/analyze.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/analyze.log"
+          exit $status
 
       - name: Run tests
-        run: flutter test --reporter expanded 2>&1 | tee "$RUNNER_TEMP/test.log"
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > "$RUNNER_TEMP/test.log" 2>&1
+          status=$?
+          {
+            echo '## flutter test (exit '$status')'
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          tail -80 "$RUNNER_TEMP/test.log"
+          exit $status
 
       - name: Upload logs
         if: always()
