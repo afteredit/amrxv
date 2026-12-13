@@ -40,6 +40,8 @@ jobs:
         run: |
           flutter create --platforms=android,windows --org com.amiros --project-name amir_os .
           git checkout -- android windows pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          # The stock template test pumps a `MyApp` this project does not have.
+          rm -f test/widget_test.dart
 
       - name: Install system SQLite (unit tests link against libsqlite3)
         run: |

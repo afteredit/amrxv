@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
+import 'common.dart';
 import '../../core/theme.dart';
 import 'charts.dart';
 import '../../data/models.dart';

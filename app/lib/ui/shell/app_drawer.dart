@@ -161,7 +161,7 @@ class _AppDrawerTabState extends State<AppDrawerTab> {
       _loading = true;
       _error = null;
     });
-    final supported = await AppDrawerController.isSupported();
+    final supported = await AppDrawerController.isSupported;
     if (!supported) {
       if (mounted) {
         setState(() {

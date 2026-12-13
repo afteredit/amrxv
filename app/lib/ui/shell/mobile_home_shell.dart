@@ -221,7 +221,7 @@ class _TodayWidget extends StatelessWidget {
     final today =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final todaysTasks = scope.repos.tasksByDate(today);
-    final upcoming = scope.events.take(3).toList();
+    final upcoming = scope.data.events.take(3).toList();
 
     return Container(
       decoration: BoxDecoration(

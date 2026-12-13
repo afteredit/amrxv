@@ -38,7 +38,7 @@ class _CompactShellState extends State<CompactShell> {
       byId['life']!,
       byId['calendar']!,
       byId['finance']!,
-      const NavItem(
+      NavItem(
         id: 'more',
         fa: 'بیشتر',
         en: 'More',

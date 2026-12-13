@@ -161,14 +161,26 @@ class _ServerConnectionPageState extends State<ServerConnectionPage> {
                 decoration: BoxDecoration(
                   color: AmosColors.surface,
                   borderRadius: BorderRadius.circular(AmosRadius.md),
-                  border: Border.all(
-                    color: loggedIn
-                        ? AmosColors.success.withOpacity(.5)
-                        : AmosColors.border,
-                  ).copyWith(
+                  border: Border(
+                    top: BorderSide(
+                      color: loggedIn
+                          ? AmosColors.success.withOpacity(.5)
+                          : AmosColors.border,
+                    ),
+                    bottom: BorderSide(
+                      color: loggedIn
+                          ? AmosColors.success.withOpacity(.5)
+                          : AmosColors.border,
+                    ),
+                    left: BorderSide(
+                      color: loggedIn
+                          ? AmosColors.success.withOpacity(.5)
+                          : AmosColors.border,
+                    ),
                     right: BorderSide(
-                      color:
-                          loggedIn ? AmosColors.success : AmosColors.warning,
+                      color: loggedIn
+                          ? AmosColors.success
+                          : AmosColors.warning,
                       width: 3,
                     ),
                   ),
