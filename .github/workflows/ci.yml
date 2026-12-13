@@ -108,10 +108,15 @@ jobs:
           for f in fails:
               if f not in seen:
                   seen.add(f); uniq.append(f)
+          # Workflow commands are line based, so newlines must be %0A.
+          def emit(msg, title=None):
+              head = '::error title=' + title + '::' if title else '::error::'
+              print(head + msg.replace('\n', '%0A'))
           if uniq:
-              print('::error title=Failing tests::' + str(len(uniq)) + ' test(s) failed:\n' + '\n'.join('- ' + u for u in uniq))
-          for b in blocks[:6]:
-              print('::error::' + '\n'.join(b[:14]))
+              emit(str(len(uniq)) + ' test(s) failed:\n' + '\n'.join('- ' + u for u in uniq),
+                   'Failing tests')
+          for b in blocks[:8]:
+              emit('\n'.join(b[:16]))
           PYEOF
           exit $status
 

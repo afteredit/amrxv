@@ -196,9 +196,11 @@ class Fmt {
     if (diff == 0) return fa ? 'امروز' : 'Today';
     if (diff == 1) return fa ? 'فردا' : 'Tomorrow';
     if (diff == -1) return fa ? 'دیروز' : 'Yesterday';
-    if (diff > 1 && diff < 7) return fa ? '$diff روز دیگر' : 'in $diff days';
+    if (diff > 1 && diff < 7) {
+      return fa ? '${toFa(diff)} روز دیگر' : 'in $diff days';
+    }
     if (diff < -1 && diff > -7) {
-      return fa ? '${-diff} روز پیش' : '${-diff}d ago';
+      return fa ? '${toFa(-diff)} روز پیش' : '${-diff}d ago';
     }
     return jalali(d, fa: fa);
   }
