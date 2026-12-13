@@ -65,6 +65,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/analyze.log"
+          # Surface every diagnostic as a GitHub annotation so the failure is
+          # readable from the API (log/artifact downloads are not).
+          while IFS= read -r line; do
+            echo "::error::$line"
+          done < <(grep -E '^ +(error|warning) . ' "$RUNNER_TEMP/analyze.log" || true)
           exit $status
 
       - name: Run tests
