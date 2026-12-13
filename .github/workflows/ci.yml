@@ -209,7 +209,11 @@ jobs:
     name: Build Windows EXE
     needs: analyze-and-test
     if: ${{ contains(github.event.head_commit.message, '[exe]') }}
-    runs-on: windows-latest
+    # windows-latest now ships Visual Studio 2026 (v18), which Flutter 3.24.5
+    # does not recognise — it falls back to the "Visual Studio 16 2019"
+    # generator and CMake fails (flutter/flutter#178648). The 2022 image has
+    # the VS 17 toolchain this SDK version supports.
+    runs-on: windows-2022
     timeout-minutes: 45
     defaults:
       run:
