@@ -131,3 +131,58 @@ jobs:
             app/build/test-results/**
           if-no-files-found: ignore
           retention-days: 7
+
+  # Release APK, on demand: push with "[apk]" anywhere in the commit message.
+  # (A standalone workflow_dispatch file cannot be dispatched until GitHub has
+  # indexed it, which only happens from the default branch — so the manual
+  # build lives here, where the push event already gives us an entry point.)
+  build-apk:
+    name: Build APK
+    needs: analyze-and-test
+    if: ${{ contains(github.event.head_commit.message, '[apk]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate platform scaffolding
+        run: |
+          flutter create --platforms=android --org com.amiros --project-name amir_os .
+          git checkout -- android pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          rm -f test/widget_test.dart
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Collect the APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk ../AMIR-OS-APK.apk
+          ls -la ../AMIR-OS-APK.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMIR-OS-APK
+          path: AMIR-OS-APK.apk
+          if-no-files-found: error
+          retention-days: 30
