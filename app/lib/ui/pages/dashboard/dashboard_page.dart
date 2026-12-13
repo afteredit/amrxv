@@ -170,7 +170,7 @@ class _CommandMode extends StatelessWidget {
     final activeProjects =
         scope.data.projects.where((p) => p.status == 'active').toList();
     final recentTx = scope.data.transactions.take(5).toList();
-    final upcoming = scope.events
+    final upcoming = scope.data.events
         .where((e) => !e.deleted && e.start.isAfter(now))
         .take(4)
         .toList();
@@ -428,8 +428,11 @@ class _Banner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AmosColors.surface,
         borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border).copyWith(
-          right: const BorderSide(color: AmosColors.primary, width: 3),
+        border: const Border(
+          top: BorderSide(color: AmosColors.border),
+          bottom: BorderSide(color: AmosColors.border),
+          left: BorderSide(color: AmosColors.border),
+          right: BorderSide(color: AmosColors.primary, width: 3),
         ),
       ),
       child: isCompact(context)

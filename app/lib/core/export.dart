@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 /// Writes a JSON export of the local database into the platform documents
 /// directory and returns the absolute path.
 Future<String> writeExportFile(Map<String, Object?> payload) async {
-  final Directory dir;
+  // Seed with a usable fallback so the variable is definitely assigned even
+  // if path_provider throws on an exotic platform.
+  Directory dir = Directory.systemTemp;
   try {
     if (Platform.isAndroid) {
       dir = await getExternalStorageDirectory() ??
@@ -16,7 +18,7 @@ Future<String> writeExportFile(Map<String, Object?> payload) async {
       dir = await getApplicationSupportDirectory();
     }
   } catch (_) {
-    dir = Directory.systemTemp;
+    // keep the temp fallback
   }
   final ts = DateTime.now()
       .toIso8601String()

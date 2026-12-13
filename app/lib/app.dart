@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/app_theme.dart';
 import 'core/theme.dart';
 import 'state/app_scope.dart';
+import 'ui/shell/compact_shell.dart';
 import 'ui/shell/desktop_shell.dart';
 import 'ui/shell/mobile_home_shell.dart';
 

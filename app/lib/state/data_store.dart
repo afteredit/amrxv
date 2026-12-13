@@ -264,7 +264,7 @@ class DataStore extends ChangeNotifier {
     if (q.isEmpty) return [];
     final hits = <SearchHit>[];
 
-    bool match(String... fields) =>
+    bool match(List<String> fields) =>
         fields.any((f) => f.toLowerCase().contains(q));
 
     for (final t in repos.tasks(search: q)) {
@@ -276,7 +276,7 @@ class DataStore extends ChangeNotifier {
       ));
     }
     for (final p in repos.projects()) {
-      if (match(p.name, p.description, p.objective)) {
+      if (match([p.name, p.description, p.objective])) {
         hits.add(SearchHit(
           type: 'project',
           title: p.name,
@@ -294,7 +294,7 @@ class DataStore extends ChangeNotifier {
       ));
     }
     for (final e in events) {
-      if (match(e.title, e.location, e.notes)) {
+      if (match([e.title, e.location, e.notes])) {
         hits.add(SearchHit(
           type: 'event',
           title: e.title,
@@ -312,7 +312,7 @@ class DataStore extends ChangeNotifier {
       ));
     }
     for (final c in contacts) {
-      if (match(c.name, c.phone, c.email)) {
+      if (match([c.name, c.phone, c.email])) {
         hits.add(SearchHit(
           type: 'contact',
           title: c.name,

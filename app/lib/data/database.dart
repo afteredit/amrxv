@@ -272,7 +272,27 @@ class AppDatabase {
     _db.execute(sql, params);
   }
 
-  T transaction<T>(T Function() fn) => _db.transaction(fn);
+  /// Runs [fn] inside a SQLite transaction, rolling back on any throw.
+  /// `package:sqlite3` exposes no helper, so drive BEGIN/COMMIT/ROLLBACK
+  /// directly. A nested call joins the outer transaction.
+  T transaction<T>(T Function() fn) {
+    if (_db.autocommit) {
+      _db.execute('BEGIN');
+      try {
+        final result = fn();
+        _db.execute('COMMIT');
+        return result;
+      } catch (e) {
+        try {
+          if (!_db.autocommit) _db.execute('ROLLBACK');
+        } catch (_) {
+          // A failed rollback must not mask the original error.
+        }
+        rethrow;
+      }
+    }
+    return fn();
+  }
 
   // ------------------------------------------------------------ settings
 
