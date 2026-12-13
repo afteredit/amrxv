@@ -87,14 +87,32 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           tail -80 "$RUNNER_TEMP/test.log"
-          # Surface every failing test as a GitHub annotation.
-          awk '
-            /\[E\]/ { print "::error::" $0; cap = 1; next }
-            cap && /^[0-9][0-9]:[0-9][0-9] \+/ { cap = 0 }
-            cap && (/^  (Expected|Actual|Which|package:|  )/ || /Exception|Error:/) {
-              print "::error::" $0
-            }
-          ' "$RUNNER_TEMP/test.log"
+          # Annotations are capped at 10 per step, so collapse the whole
+          # failure report into a few multi-line messages.
+          python3 - "$RUNNER_TEMP/test.log" <<'PYEOF'
+          import re, sys
+          lines = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n')
+          fails, blocks, cur = [], [], None
+          for ln in lines:
+              if '[E]' in ln:
+                  name = ln.split(': ', 1)[-1].replace(' [E]', '').strip()
+                  fails.append(name)
+                  cur = [ln]
+                  blocks.append(cur)
+              elif cur is not None:
+                  if re.match(r'^\d\d:\d\d \+', ln):
+                      cur = None
+                  elif ln.strip():
+                      cur.append(ln)
+          seen, uniq = set(), []
+          for f in fails:
+              if f not in seen:
+                  seen.add(f); uniq.append(f)
+          if uniq:
+              print('::error title=Failing tests::' + str(len(uniq)) + ' test(s) failed:\n' + '\n'.join('- ' + u for u in uniq))
+          for b in blocks[:6]:
+              print('::error::' + '\n'.join(b[:14]))
+          PYEOF
           exit $status
 
       - name: Upload logs
