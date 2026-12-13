@@ -87,6 +87,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           tail -80 "$RUNNER_TEMP/test.log"
+          # Surface every failing test as a GitHub annotation.
+          awk '
+            /\[E\]/ { print "::error::" $0; cap = 1; next }
+            cap && /^[0-9][0-9]:[0-9][0-9] \+/ { cap = 0 }
+            cap && (/^  (Expected|Actual|Which|package:|  )/ || /Exception|Error:/) {
+              print "::error::" $0
+            }
+          ' "$RUNNER_TEMP/test.log"
           exit $status
 
       - name: Upload logs
