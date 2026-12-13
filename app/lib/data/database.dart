@@ -345,17 +345,20 @@ class AppDatabase {
   }
 
   /// Enqueue a mutation for background synchronization.
+  /// Queues one outbound operation.
+  ///
+  /// At most one operation is kept per record: the newest state wins, so
+  /// create-then-delete before a sync leaves a single `delete` behind instead
+  /// of a pointless upsert + delete pair. Callers already wrap this in a
+  /// transaction, so the delete/insert pair is atomic.
   void enqueue(String entity, String entityId, String op,
       {String? payload}) {
+    _db.execute('DELETE FROM sync_queue WHERE entity = ? AND entity_id = ?',
+        [entity, entityId]);
     _db.execute(
       '''
       INSERT INTO sync_queue(entity, entity_id, op, payload, created_at)
       VALUES(?, ?, ?, ?, ?)
-      ON CONFLICT(entity, entity_id, op) DO UPDATE SET
-        payload = excluded.payload,
-        created_at = excluded.created_at,
-        attempts = 0,
-        last_error = NULL
       ''',
       [entity, entityId, op, payload, nowIso()],
     );
