@@ -115,7 +115,8 @@ class NotificationsPage extends StatelessWidget {
                                       decoration: const BoxDecoration(
                                         color: AmosColors.primary,
                                         borderRadius:
-                                            BorderRadius.circular(1),
+                                            BorderRadius.all(
+                                                Radius.circular(1)),
                                       ),
                                     ),
                                 ],

@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_scope.dart';
 import '../widgets/common.dart';
+import '../widgets/rows.dart';
 
 /// Editor entry points shared by every screen. Each opens a full-screen
 /// form, validates the input and persists through [DataStore] (SQLite +

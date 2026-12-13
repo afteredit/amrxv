@@ -439,20 +439,21 @@ class _Banner extends StatelessWidget {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _bannerText(greeting, user, j, now),
+                _bannerText(context, greeting, user, j, now),
               ],
             )
           : Row(
               children: [
-                Expanded(child: _bannerText(greeting, user, j, now)),
+                Expanded(
+                    child: _bannerText(context, greeting, user, j, now)),
                 const _WeatherSlot(),
               ],
             ),
     );
   }
 
-  Widget _bannerText(
-      String greeting, String user, Jalali j, DateTime now) {
+  Widget _bannerText(BuildContext context, String greeting, String user,
+      Jalali j, DateTime now) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -262,8 +262,11 @@ class _PhaseTwoPage extends StatelessWidget {
             decoration: BoxDecoration(
               color: AmosColors.surface,
               borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border).copyWith(
-                right: const BorderSide(color: AmosColors.warning, width: 3),
+              border: const Border(
+                top: BorderSide(color: AmosColors.border),
+                bottom: BorderSide(color: AmosColors.border),
+                left: BorderSide(color: AmosColors.border),
+                right: BorderSide(color: AmosColors.warning, width: 3),
               ),
             ),
             child: Column(
@@ -667,8 +670,11 @@ class _FinanceReportsPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AmosColors.surface,
                 borderRadius: BorderRadius.circular(AmosRadius.md),
-                border: Border.all(color: AmosColors.border).copyWith(
-                  right: const BorderSide(color: AmosColors.warning, width: 3),
+                border: const Border(
+                  top: BorderSide(color: AmosColors.border),
+                  bottom: BorderSide(color: AmosColors.border),
+                  left: BorderSide(color: AmosColors.border),
+                  right: BorderSide(color: AmosColors.warning, width: 3),
                 ),
               ),
               child: Column(

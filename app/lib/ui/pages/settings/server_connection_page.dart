@@ -4,6 +4,7 @@ import '../../../core/formatters.dart';
 import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
 import '../../../state/app_scope.dart';
+import '../shell_helpers.dart';
 import '../../widgets/common.dart';
 
 /// Server Connection settings: Web App URL, credentials, ping, device info,
