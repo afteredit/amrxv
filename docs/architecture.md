@@ -133,5 +133,7 @@ The database and sync tests run against a real in-memory SQLite database with
 a stubbed HTTP client, so they exercise the actual SQL and the actual
 reconciliation logic.
 
-CI (`ci.yml`) runs `flutter analyze` and `flutter test` on every push; the APK
-build runs when the commit message contains `[apk]`.
+CI (`ci.yml`) runs `flutter analyze` and `flutter test` on every push. Release
+builds hang off the same workflow and only run when the commit message carries
+a marker — `[apk]` for the Android release, `[exe]` for the Windows one — so
+ordinary pushes stay fast.

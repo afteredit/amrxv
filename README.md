@@ -63,7 +63,7 @@ app/                    Flutter project
   test/                 unit tests (Jalali, formatters, models, DB, sync)
   android/  windows/    hand-written platform runners
 backend/Code.gs         Google Apps Script backend (single file)
-.github/workflows/      CI (analyze + test) and release builds
+.github/workflows/      ci.yml — analyze, test and on-demand release builds
 ```
 
 The Android and Windows runners are written by hand from the official
