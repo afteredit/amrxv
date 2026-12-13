@@ -1,1 +1,183 @@
-# amrxv
+# AMIR OS
+
+A Persian-first, offline-first personal operating system: tasks, projects,
+calendar, notes, finance, contacts and reminders — with a local SQLite store
+that is always authoritative, and an optional Google Apps Script backend that
+keeps devices in sync.
+
+Built with **Flutter 3.24.5**. Targets **Android** and **Windows**.
+
+---
+
+## Highlights
+
+- **Local-first.** Every screen reads from SQLite. The network is only used to
+  reconcile; the app stays fully usable offline.
+- **Persian by default.** Vazirmatn type, RTL layout, and a hand-ported Jalali
+  calendar (golden-tested against `jalaali-js`). English is a toggle, not a
+  rewrite.
+- **Own sync engine.** An outbound mutation queue with per-item server
+  rejections, pull reconciliation by `version`/`updatedAt`, and conflicts
+  preserved for review instead of silently overwritten.
+- **No heavy dependencies.** Charts are `CustomPainter`; state is
+  `ChangeNotifier`; the only third-party runtime deps are `http`, `sqlite3`,
+  `sqlite3_flutter_libs`, `path`, `path_provider` and
+  `flutter_secure_storage`.
+- **Secrets stay in the OS keystore.** Access/refresh tokens live in Android
+  Keystore / Windows DPAPI. Nothing sensitive touches SharedPreferences or
+  plain files.
+
+---
+
+## Feature set (Phase 1)
+
+| Area | What works |
+| --- | --- |
+| Dashboard | Today's agenda, active projects, income/expense, donut + bar charts |
+| Planner | Task list with status/project/date/search filters, priority, due dates |
+| Calendar | Jalali month grid, event creation, 15-minute pre-start reminders |
+| Notes | Folders, tags, full-text search, pinning |
+| Finance | Accounts, income/expense, category and daily breakdowns |
+| Contacts | Categories, search, tap-to-call ready fields |
+| Reports | Period totals, category split, daily series |
+| Notifications | In-app inbox, unread badge, mark-all-read |
+| Settings | Server connection, login, auto-sync interval, logout |
+| Global search | Fuzzy search across all six entity types, opens the record |
+
+---
+
+## Repository layout
+
+```
+app/                    Flutter project
+  lib/
+    core/               theme, Jalali calendar, formatters, secure storage,
+                        auth service, export helpers
+    data/               models, SQLite schema/migrations, repositories,
+                        API client, sync engine
+    state/              DataStore (UI collections), AppScope (InheritedWidget)
+    ui/
+      shell/            desktop / compact / mobile shells, navigation drawer
+      pages/            one directory per feature
+      widgets/          shared widgets, charts, row builders
+  test/                 unit tests (Jalali, formatters, models, DB, sync)
+  android/  windows/    hand-written platform runners
+backend/Code.gs         Google Apps Script backend (single file)
+.github/workflows/      CI (analyze + test) and release builds
+```
+
+The Android and Windows runners are written by hand from the official
+Flutter 3.24.5 templates rather than committed as `flutter create` output, so
+the custom `MainActivity.kt`, manifest and icons are first-class source.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- Flutter **3.24.5** (`flutter --version` must match — the platform runners are
+  written against that template generation)
+- For Android: JDK 17, Android SDK 34
+- For Windows: Visual Studio 2022 with the C++ workload
+
+### Run
+
+```bash
+cd app
+flutter create --platforms=android,windows --org com.amiros --project-name amir_os .
+flutter pub get
+flutter run                 # pick a device
+```
+
+`flutter create` only fills in files the repository does not already carry
+(gradle wrapper, `res/values`, launch themes, …). Everything committed under
+`app/android` and `app/windows` is left untouched.
+
+### Test and analyze
+
+```bash
+cd app
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+```
+
+CI runs exactly these two commands on every push. See
+`.github/workflows/ci.yml`.
+
+### Release builds
+
+`.github/workflows/build.yml` is `workflow_dispatch` with three inputs:
+`build_apk`, `build_exe` and an optional `tag`. It uploads the APK and the
+Windows release folder as artifacts.
+
+---
+
+## Backend
+
+`backend/Code.gs` is a single-file Google Apps Script that stores every
+entity in a spreadsheet ("AMIR OS — Database") and speaks the same envelope
+the app's `ApiClient` produces.
+
+**Contract (schemaVersion 1)**
+
+```
+request  {action, accessToken, deviceId, requestId, payload, timestamp, schemaVersion}
+response {success, data, error:{code,message}, serverTimestamp, schemaVersion}
+```
+
+### Deploy
+
+1. Create a new Apps Script project and paste in `backend/Code.gs`.
+2. Run `setup()` from the editor — it creates the spreadsheet, all 17 sheets,
+   and writes `SPREADSHEET_ID` plus a random `PEPPER` to Script Properties.
+3. Run `createUser(username, password, displayName)` once to seed an account.
+   Passwords are stored as `sha256(pepper|salt|password)`.
+4. **Deploy → New deployment → Web app**
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   - Copy the `/exec` URL.
+5. In the app: **Settings → Server connection**, paste the URL, log in.
+
+Public actions are `ping`, `login` and `refresh`; everything else requires a
+valid access token. Tokens are stored only as `sha256(pepper|token|raw)` and
+rotate on refresh. Requests are rate-limited (180/min per identity) and
+idempotent for 300 s by `requestId`.
+
+---
+
+## Sync model
+
+1. **Every mutation** writes a row into `sync_queue` (`entity`, `entity_id`,
+   `op`, `payload`) — unique on the triple, so repeated edits collapse.
+2. **Push** batches consecutive rows of one entity into a single `push`
+   request. The server answers `{applied, rejected[]}`; a rejected item only
+   drops *that* queue row (permanently for `validation`/`not_found`, retried
+   with backoff otherwise).
+3. **Pull** fetches rows changed since `last_pull_at` and reconciles:
+   - higher `version` wins;
+   - equal version with a newer `updated_at` wins;
+   - a row still sitting in the outbound queue is never overwritten;
+   - an equal-version/different-timestamp clash stashes both snapshots under
+     `sync_state` key `conflict:<table>:<id>` and raises a system notification.
+4. **Auto-sync** runs every 5 minutes (configurable), or on demand.
+
+Tokens and device id live in `flutter_secure_storage`; the endpoint and sync
+cursors live in SQLite.
+
+---
+
+## Design notes
+
+- **Week starts Saturday**, matching the Persian calendar.
+- `div(a,b) = a ~/ b`, `mod(a,b) = a - (a~/b)*b` — Dart's `%` has the wrong
+  sign convention for the Jalali arithmetic, so the port never uses it.
+- Charts, the month grid and the ring progress are all `CustomPainter`; there
+  is no charting dependency.
+- Notification scheduling uses a Kotlin `MethodChannel` +
+  `AlarmManager.setExactAndAllowWhileIdle` on Android and is a no-op on
+  Windows, where the in-app inbox covers reminders.
+
+## Licence
+
+Font: **Vazirmatn** (OFL). Application code in this repository is your own.
