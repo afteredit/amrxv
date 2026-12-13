@@ -204,13 +204,6 @@ class MainActivity : FlutterActivity() {
 
     private fun isDefaultLauncher(): Boolean {
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val roleManager =
-                    getSystemService(Context.ROLE_SERVICE) as? android.app.RoleManager
-                if (roleManager != null) {
-                    return roleManager.isRoleHeld(android.app.RoleManager.ROLE_HOME)
-                }
-            }
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             val resolve = packageManager.resolveActivity(intent, 0)
             resolve?.activityInfo?.packageName == packageName
@@ -221,17 +214,10 @@ class MainActivity : FlutterActivity() {
 
     private fun openDefaultLauncherSettings(): Boolean {
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val roleManager =
-                    getSystemService(Context.ROLE_SERVICE) as? android.app.RoleManager
-                if (roleManager != null && !roleManager.isRoleHeld(android.app.RoleManager.ROLE_HOME)) {
-                    startActivityForResult(
-                        roleManager.createRequestRoleIntent(android.app.RoleManager.ROLE_HOME),
-                        4242
-                    )
-                    return true
-                }
-            }
+            // The Home settings screen is where the user picks the default
+            // launcher on every Android version we support. This is used
+            // instead of the role-management API so the app compiles against
+            // any SDK level.
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
             true
         } catch (e: Exception) {
