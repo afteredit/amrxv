@@ -235,6 +235,72 @@ class AppDatabase {
       );
     ''');
 
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS goals (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        horizon TEXT DEFAULT 'mid',      -- short | mid | long
+        category TEXT DEFAULT 'personal',
+        status TEXT DEFAULT 'active',    -- active | paused | done | dropped
+        progress INTEGER DEFAULT 0,      -- 0..100
+        due_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        version INTEGER DEFAULT 1,
+        deleted INTEGER DEFAULT 0
+      );
+    ''');
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_goals_status ON goals(status);');
+
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS habits (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        frequency TEXT DEFAULT 'daily',  -- daily | weekly | monthly
+        target INTEGER DEFAULT 1,        -- completions per period
+        streak INTEGER DEFAULT 0,
+        best_streak INTEGER DEFAULT 0,
+        last_done_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        version INTEGER DEFAULT 1,
+        deleted INTEGER DEFAULT 0
+      );
+    ''');
+
+    // Per-day habit check-ins. Device-local on purpose: the backend has no
+    // column for it, so this table is never enqueued. Streak counters on
+    // `habits` are what sync.
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS habit_logs (
+        id TEXT PRIMARY KEY,
+        habit_id TEXT NOT NULL,
+        day TEXT NOT NULL,               -- yyyy-MM-dd
+        created_at TEXT NOT NULL,
+        UNIQUE(habit_id, day)
+      );
+    ''');
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_habit_logs_day ON habit_logs(day);');
+
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS health_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,               -- yyyy-MM-dd
+        metric TEXT NOT NULL,            -- sleep | weight | stress | energy | ...
+        value REAL NOT NULL,
+        note TEXT DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        version INTEGER DEFAULT 1,
+        deleted INTEGER DEFAULT 0
+      );
+    ''');
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_health_metric_day '
+        'ON health_logs(metric, day);');
+
     // Offline mutation queue — every local write is enqueued here and pushed
     // to the Apps Script backend when connectivity allows.
     db.execute('''

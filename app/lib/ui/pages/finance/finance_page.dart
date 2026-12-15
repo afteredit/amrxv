@@ -220,7 +220,9 @@ class _FinancePageState extends State<FinancePage> {
             final now = DateTime.now();
             final days = DateTime(now.year, now.month + 1, 0).day;
             final avg = totals.expense / days;
-            final budget = 0.0; // no budget set yet
+            final budget = scope.repos.monthlyBudget();
+            final used = budget == 0 ? 0.0 : (totals.expense / budget);
+            final over = budget > 0 && totals.expense > budget;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -232,28 +234,57 @@ class _FinancePageState extends State<FinancePage> {
                         style: AmosType.h3.copyWith(fontSize: 15)),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('بودجه ماهانه', style: AmosType.caption),
-                    Text(
-                      budget == 0
-                          ? 'تعریف‌نشده'
-                          : Fmt.compact(budget),
-                      style: AmosType.bodySmall.copyWith(
-                        color: budget == 0
-                            ? AmosColors.warning
-                            : AmosColors.textPrimary,
+                    TextButton(
+                      onPressed: () => _editBudget(context, budget),
+                      child: Text(
+                        budget == 0 ? 'تعریف کنید' : Fmt.compact(budget),
+                        style: AmosType.button.copyWith(
+                          color: budget == 0
+                              ? AmosColors.warning
+                              : AmosColors.primary,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'برای فعال‌شدن نوار بودجه، ابتدا در فاز ۲ بودجه ماهانه تعریف کنید.',
-                  style: AmosType.caption,
-                ),
+                if (budget > 0) ...[
+                  const SizedBox(height: 6),
+                  ProgressBar(
+                    used.clamp(0.0, 1.0),
+                    color: over
+                        ? AmosColors.error
+                        : used > .8
+                            ? AmosColors.warning
+                            : AmosColors.primary,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'مصرف ${Fmt.compact(totals.expense)} از ${Fmt.compact(budget)}',
+                        style: AmosType.caption,
+                      ),
+                      Text(
+                        '${Fmt.toFa((used * 100).round())}٪',
+                        style: AmosType.caption.copyWith(
+                          color: over ? AmosColors.error : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'بودجهٔ ماهانه تعریف کنید تا نوار مصرف فعال شود.',
+                    style: AmosType.caption,
+                  ),
+                ],
               ],
             );
           }),
@@ -615,4 +646,49 @@ class _AccountTile extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Prompts for a monthly budget and persists it as a plain setting.
+Future<void> _editBudget(BuildContext context, double current) async {
+  final ctrl = TextEditingController(
+      text: current == 0 ? '' : current.toStringAsFixed(0));
+  final value = await showDialog<double>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('بودجهٔ ماهانه', style: AmosType.h3),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'سقف هزینهٔ ماه جاری را به تومان یا ریال (همان واحد تراکنش‌ها) '
+            'وارد کنید. برای حذف، صفر بگذارید.',
+            style: AmosType.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: ctrl,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'مثلاً ۲۵٬۰۰۰٬۰۰۰'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('انصراف'),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(ctx, double.tryParse(ctrl.text.trim()) ?? -1),
+          child: const Text('ذخیره'),
+        ),
+      ],
+    ),
+  );
+  if (value == null || !context.mounted) return;
+  final scope = AppScope.read(context);
+  await scope.data.setBudget(value < 0 ? 0 : value);
 }

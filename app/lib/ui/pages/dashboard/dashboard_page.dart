@@ -949,16 +949,7 @@ class AnalyticsMode extends StatelessWidget {
               ],
             ),
           const SizedBox(height: AmosSpacing.lg),
-          PanelCard(
-            title: 'گزارش‌های تخصصی',
-            icon: Icons.insights_outlined,
-            trailing: Text('فاز ۲', style: AmosType.caption),
-            child: Text(
-              'گزارش‌های جریان نقد، درآمد و نسبت مالی در فاز ۲ اضافه می‌شوند. '
-              'نمودارهای بالا با داده‌های واقعی دیتابیس محلی ساخته می‌شوند.',
-              style: AmosType.bodySmall,
-            ),
-          ),
+          const _SpecialisedReports(),
           const SizedBox(height: AmosSpacing.lg),
           ReportsPage(compact: true),
         ],
@@ -1068,16 +1059,108 @@ class AnalyticsMode extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
-            onPressed: () {},
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute<void>(builder: (_) => const ReportsPage()),
+            ),
             icon: const Icon(Icons.visibility_outlined, size: 15),
-            label: const Text('گزارش جامع (فاز ۲)'),
+            label: const Text('گزارش جامع'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AmosColors.textMuted,
-              side: const BorderSide(color: AmosColors.border),
+              foregroundColor: AmosColors.textSecondary,
+              side: const BorderSide(color: AmosColors.borderStrong),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Cash flow and savings rate for the current month, computed live.
+class _SpecialisedReports extends StatelessWidget {
+  const _SpecialisedReports();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final now = DateTime.now();
+    final t = scope.repos.totals(
+      from: Fmt.isoDate(DateTime(now.year, now.month, 1)),
+      to: Fmt.isoDate(DateTime(now.year, now.month + 1, 0)),
+    );
+    final rate = t.income == 0
+        ? null
+        : ((t.income - t.expense) / t.income) * 100;
+
+    return PanelCard(
+      title: 'گزارش‌های تخصصی — این ماه',
+      icon: Icons.insights_outlined,
+      trailing: Text('واقعی', style: AmosType.caption),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _Stat('درآمد', Fmt.compact(t.income),
+                    color: AmosColors.success),
+              ),
+              Expanded(
+                child: _Stat('هزینه', Fmt.compact(t.expense),
+                    color: AmosColors.error),
+              ),
+              Expanded(
+                child: _Stat(
+                  'خالص',
+                  Fmt.compact(t.income - t.expense),
+                  color: (t.income - t.expense) >= 0
+                      ? AmosColors.primary
+                      : AmosColors.error,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text('نرخ پس‌انداز', style: AmosType.bodySmall),
+              ),
+              Text(
+                rate == null
+                    ? 'درآمدی ثبت نشده'
+                    : '${Fmt.toFa(rate.toStringAsFixed(1))}٪',
+                style: AmosType.h3.copyWith(
+                  fontSize: 14,
+                  color: rate != null && rate >= 20
+                      ? AmosColors.success
+                      : AmosColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.label, this.value, {required this.color});
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AmosType.caption),
+        const SizedBox(height: 3),
+        Text(value,
+            style: AmosType.h3.copyWith(fontSize: 16, color: color)),
+      ],
     );
   }
 }

@@ -8,9 +8,12 @@ import '../../widgets/common.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/rows.dart';
 import '../editors.dart';
+import '../assistant/assistant_page.dart';
+import '../goals/goals_page.dart';
+import '../health/health_page.dart';
+import '../habits/habits_page.dart';
 
-/// "More" hub — Phase 1 sections work for real; the rest are honest
-/// placeholders that name the phase instead of faking functionality.
+/// "More" hub — every section opens a real page.
 class MorePage extends StatelessWidget {
   const MorePage({super.key, this.section});
 
@@ -19,47 +22,9 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (section == 'goals') return const _PhaseTwoPage(
-        title: 'اهداف',
-        icon: Icons.flag_outlined,
-        items: [
-          'اهداف کوتاه‌مدت / میان‌مدت / بلندمدت',
-          'KPI و درصد پیشرفت',
-          'تقویم بازه زمانی هدف',
-          'مرتبط‌سازی هدف با پروژه، کار و عادت',
-          'گزارش وضعیت اهداف',
-        ],
-        phase: 2);
-
-    if (section == 'health')
-      return const _PhaseTwoPage(
-        title: 'سلامت و سبک زندگی',
-        icon: Icons.favorite_outline,
-        items: [
-          'خواب، استرس، آمادگی جسمانی',
-          'تغذیه و وزن',
-          'عادت‌های سلامت',
-          'مدیتیشن، انرژی، یادداشت سلامت',
-          'گزارش سلامت (بدون ادعای تشخیص پزشکی)',
-        ],
-        phase: 2,
-      );
-
-    if (section == 'ai')
-      return const _PhaseTwoPage(
-        title: 'دستیار هوشمند',
-        icon: Icons.auto_awesome_outlined,
-        items: [
-          'تقویم خودکار (پیشنهاد زمان وظایف)',
-          'اولویت‌بندی کارها و هشدار افت پیشرفت',
-          'جمع‌بندی روز و هفته',
-          'خلاصه یادداشت‌ها',
-          'توصیه هدف‌محور',
-          'تصویرسازی اهداف با تولید تصویر (نیازمند کلید API)',
-          'پیشنهاد بودجه بر اساس تاریخچه مالی',
-        ],
-        phase: 3,
-      );
+    if (section == 'goals') return const GoalsPage();
+    if (section == 'health') return const HealthPage();
+    if (section == 'ai') return const AssistantPage();
 
     return const _MainMorePage();
   }
@@ -97,7 +62,7 @@ class _MainMorePage extends StatelessWidget {
                   icon: Icons.people_outline,
                   title: 'مخاطبین و CRM',
                   subtitle:
-                      '${Fmt.toFa(scope.data.contacts.length)} مخاطب · جزئیات CRM در فاز ۲',
+                      '${Fmt.toFa(scope.data.contacts.length)} مخاطب ثبت شده',
                   onTap: () => Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                         builder: (_) => const ContactsPage()),
@@ -107,8 +72,8 @@ class _MainMorePage extends StatelessWidget {
                 _MoreTile(
                   icon: Icons.flag_outlined,
                   title: 'اهداف',
-                  subtitle: 'فاز ۲',
-                  badge: 'فاز ۲',
+                  subtitle:
+                      '${Fmt.toFa(scope.data.goals.length)} هدف · کوتاه، میان و بلندمدت',
                   onTap: () => Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                         builder: (_) =>
@@ -119,8 +84,8 @@ class _MainMorePage extends StatelessWidget {
                 _MoreTile(
                   icon: Icons.favorite_outline,
                   title: 'سلامت و سبک زندگی',
-                  subtitle: 'فاز ۲',
-                  badge: 'فاز ۲',
+                  subtitle:
+                      '${Fmt.toFa(scope.data.healthLogs.length)} ثبت · خواب، وزن، استرس',
                   onTap: () => Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                         builder: (_) =>
@@ -138,7 +103,7 @@ class _MainMorePage extends StatelessWidget {
                 _MoreTile(
                   icon: Icons.receipt_long_outlined,
                   title: 'گزارش‌های مالی',
-                  subtitle: 'خلاصه‌های واقعی + فهرست فاز ۲',
+                  subtitle: 'جریان نقد، نسبت مالی و سهم دسته‌ها',
                   onTap: () => Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                         builder: (_) => const _FinanceReportsPage()),
@@ -148,8 +113,7 @@ class _MainMorePage extends StatelessWidget {
                 _MoreTile(
                   icon: Icons.auto_awesome_outlined,
                   title: 'دستیار هوشمند',
-                  subtitle: 'فاز ۳',
-                  badge: 'فاز ۳',
+                  subtitle: 'برنامهٔ امروز، اولویت‌ها و پیشنهاد بودجه',
                   onTap: () => Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                         builder: (_) => const MorePage(section: 'ai')),
@@ -221,81 +185,74 @@ class _MoreTile extends StatelessWidget {
   }
 }
 
-class _PhaseTwoPage extends StatelessWidget {
-  const _PhaseTwoPage({
-    required this.title,
-    required this.icon,
-    required this.items,
-    required this.phase,
-  });
-
-  final String title;
-  final IconData icon;
-  final List<String> items;
-  final int phase;
+/// Six-month cash flow: income and expense per month plus the savings rate.
+/// Every number comes from `transactions` — nothing is estimated.
+class _CashFlowPanel extends StatelessWidget {
+  const _CashFlowPanel();
 
   @override
   Widget build(BuildContext context) {
-    return PageBody(
+    final scope = AppScope.of(context);
+    final now = DateTime.now();
+
+    final months = <({String label, double income, double expense})>[];
+    for (var i = 5; i >= 0; i--) {
+      final start = DateTime(now.year, now.month - i, 1);
+      final end = DateTime(now.year, now.month - i + 1, 0);
+      final t = scope.repos
+          .totals(from: Fmt.isoDate(start), to: Fmt.isoDate(end));
+      months.add((
+        label: Fmt.toFa(start.month),
+        income: t.income,
+        expense: t.expense,
+      ));
+    }
+
+    final totalIncome = months.fold<double>(0, (s, m) => s + m.income);
+    final totalExpense = months.fold<double>(0, (s, m) => s + m.expense);
+    final net = totalIncome - totalExpense;
+    final rate = totalIncome == 0 ? null : (net / totalIncome) * 100;
+
+    return Container(
+      padding: const EdgeInsets.all(AmosSpacing.lg),
+      decoration: AmosGlass.box(sheen: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: AmosColors.warning),
-              const SizedBox(width: 9),
-              Expanded(child: Text(title, style: AmosType.h1.copyWith(fontSize: 20))),
-              StatusPill('فاز ${Fmt.toFa(phase)}', color: AmosColors.warning, filled: true),
+              Text('گزارش جریان نقد — ۶ ماه اخیر', style: AmosType.h3),
+              const SizedBox(width: 8),
+              StatusPill('واقعی', color: AmosColors.success, filled: true),
             ],
           ),
-          const SizedBox(height: AmosSpacing.lg),
-          Container(
-            padding: const EdgeInsets.all(AmosSpacing.lg),
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: const Border(
-                top: BorderSide(color: AmosColors.border),
-                bottom: BorderSide(color: AmosColors.border),
-                left: BorderSide(color: AmosColors.border),
-                right: BorderSide(color: AmosColors.warning, width: 3),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('این بخش هنوز ساخته نشده است', style: AmosType.h3),
-                const SizedBox(height: 8),
-                Text(
-                  'برای شفافیت، هیچ داده یا دکمه جعلی اینجا قرار داده نمی‌شود. '
-                  'آنچه در فاز ${Fmt.toFa(phase)} پیاده‌سازی خواهد شد:',
-                  style: AmosType.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                for (final i in items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.radio_button_unchecked,
-                            size: 14, color: AmosColors.textMuted),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(i, style: AmosType.bodySmall),
-                        ),
-                      ],
-                    ),
-                  ),
+          const SizedBox(height: 12),
+          DetailRow('کل درآمد', Fmt.money(totalIncome),
+              icon: Icons.trending_up),
+          DetailRow('کل هزینه', Fmt.money(totalExpense),
+              icon: Icons.trending_down),
+          DetailRow('خالص جریان', Fmt.money(net),
+              icon: Icons.account_balance_wallet_outlined),
+          DetailRow(
+            'نرخ پس‌انداز',
+            rate == null
+                ? 'درآمدی ثبت نشده'
+                : '${Fmt.toFa(rate.toStringAsFixed(1))}٪',
+            icon: Icons.savings_outlined,
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 110,
+            child: BarChart(
+              data: [
+                for (final m in months)
+                  BarDatum(label: m.label, value: m.income),
               ],
+              formatValue: Fmt.compact,
             ),
           ),
-          const SizedBox(height: AmosSpacing.lg),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_forward, size: 16),
-            label: const Text('بازگشت'),
-          ),
+          const SizedBox(height: 4),
+          Text('میله‌ها: درآمد ماهانه', style: AmosType.caption),
         ],
       ),
     );
@@ -644,39 +601,7 @@ class _FinanceReportsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AmosSpacing.lg),
-            Container(
-              padding: const EdgeInsets.all(AmosSpacing.lg),
-              decoration: BoxDecoration(
-                color: AmosColors.surface,
-                borderRadius: BorderRadius.circular(AmosRadius.md),
-                border: const Border(
-                  top: BorderSide(color: AmosColors.border),
-                  bottom: BorderSide(color: AmosColors.border),
-                  left: BorderSide(color: AmosColors.border),
-                  right: BorderSide(color: AmosColors.warning, width: 3),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('گزارش جریان نقد (فاز ۲)',
-                          style: AmosType.h3),
-                      const SizedBox(width: 8),
-                      StatusPill('فاز ۲', color: AmosColors.warning),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'گزارش جریان نقد با ماه‌های گذشته، دسته‌بندی پرداخت‌ها و '
-                    'نسبت پس‌انداز در فاز ۲ اضافه می‌شود. در حال حاضر فقط '
-                    'داده‌های واقعی ماه جاری در بالا نمایش داده می‌شود.',
-                    style: AmosType.bodySmall,
-                  ),
-                ],
-              ),
-            ),
+            const _CashFlowPanel(),
           ],
         ),
       ),

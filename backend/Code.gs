@@ -93,7 +93,9 @@ var SHEET_DEFS = {
   Goals: ['id', 'user_id', 'title', 'horizon', 'category', 'status', 'progress',
           'due_at', 'created_at', 'updated_at', 'version', 'deleted'],
   Businesses: ['id', 'user_id', 'name', 'slug', 'description', 'status',
-               'created_at', 'updated_at', 'version', 'deleted']
+               'created_at', 'updated_at', 'version', 'deleted'],
+  Health_Logs: ['id', 'user_id', 'day', 'metric', 'value', 'note',
+                'created_at', 'updated_at', 'version', 'deleted']
 };
 
 /** entity name -> {sheet, required payload keys} */
@@ -109,7 +111,8 @@ var ENTITIES = {
   habits:        { sheet: 'Habits',        required: ['name'] },
   goals:         { sheet: 'Goals',         required: ['title'] },
   files:         { sheet: 'Files_Metadata', required: ['name'] },
-  businesses:    { sheet: 'Businesses',    required: ['name'] }
+  businesses:    { sheet: 'Businesses',    required: ['name'] },
+  health_logs:   { sheet: 'Health_Logs',   required: ['day', 'metric', 'value'] }
 };
 
 // ------------------------------------------------------------------

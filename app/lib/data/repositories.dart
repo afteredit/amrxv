@@ -500,6 +500,234 @@ class Repositories {
     }
   }
 
+  // ----------------------------------------------------------- Budget
+
+  /// Monthly spending budget, stored as a plain setting.
+  ///
+  /// `0` means "not defined" — there is no implicit budget and no fake one.
+  double monthlyBudget() =>
+      double.tryParse(db.getSetting('monthly_budget') ?? '') ?? 0;
+
+  void setMonthlyBudget(double value) {
+    db.setSetting('monthly_budget',
+        value <= 0 ? '' : value.toStringAsFixed(0));
+  }
+
+  // ---------------------------------------------------------------- Goals
+
+  List<Goal> goals({String? status, String? horizon}) {
+    var sql = 'SELECT * FROM goals WHERE deleted = 0';
+    final args = <Object?>[];
+    if (status != null) {
+      sql += ' AND status = ?';
+      args.add(status);
+    }
+    if (horizon != null) {
+      sql += ' AND horizon = ?';
+      args.add(horizon);
+    }
+    sql += ' ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, '
+        'due_at IS NULL, due_at, created_at DESC';
+    return db.select(sql, args).map(Goal.fromRow).toList();
+  }
+
+  void saveGoal(Goal g) {
+    g.updatedAt = nowIso();
+    g.version += 1;
+    db.transaction(() {
+      db.upsert('goals', g.toRow());
+      db.enqueue('goals', g.id, 'upsert', payload: jsonEncode(g.toRow()));
+    });
+  }
+
+  void deleteGoal(Goal g) {
+    g.deleted = true;
+    g.updatedAt = nowIso();
+    g.version += 1;
+    db.transaction(() {
+      db.upsert('goals', g.toRow());
+      db.enqueue('goals', g.id, 'delete', payload: jsonEncode({'id': g.id}));
+    });
+  }
+
+  /// Goals grouped by horizon, for the Goals board.
+  Map<String, List<Goal>> goalsByHorizon() {
+    final out = <String, List<Goal>>{};
+    for (final g in goals()) {
+      out.putIfAbsent(g.horizon, () => []).add(g);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Habits
+
+  List<Habit> habits() => db
+      .select('SELECT * FROM habits WHERE deleted = 0 ORDER BY name')
+      .map(Habit.fromRow)
+      .toList();
+
+  void saveHabit(Habit h) {
+    h.updatedAt = nowIso();
+    h.version += 1;
+    db.transaction(() {
+      db.upsert('habits', h.toRow());
+      db.enqueue('habits', h.id, 'upsert', payload: jsonEncode(h.toRow()));
+    });
+  }
+
+  void deleteHabit(Habit h) {
+    h.deleted = true;
+    h.updatedAt = nowIso();
+    h.version += 1;
+    db.transaction(() {
+      db.upsert('habits', h.toRow());
+      db.enqueue('habits', h.id, 'delete', payload: jsonEncode({'id': h.id}));
+    });
+  }
+
+  /// All check-in days for one habit, oldest first (`yyyy-MM-dd`).
+  List<String> habitDays(String habitId) => db
+      .select('SELECT day FROM habit_logs WHERE habit_id = ? ORDER BY day',
+          [habitId])
+      .map((r) => r['day'] as String)
+      .toList();
+
+  /// `habitId -> set of days`, loaded in one pass for the whole board.
+  Map<String, Set<String>> habitDaysAll() {
+    final out = <String, Set<String>>{};
+    for (final r in db.select('SELECT habit_id, day FROM habit_logs')) {
+      (out[r['habit_id'] as String] ??= <String>{}).add(r['day'] as String);
+    }
+    return out;
+  }
+
+  /// True when [habit] is checked in on [day] (`yyyy-MM-dd`).
+  bool habitDoneOn(String habitId, String day) {
+    final rows = db.select(
+        'SELECT 1 FROM habit_logs WHERE habit_id = ? AND day = ? LIMIT 1',
+        [habitId, day]);
+    return rows.isNotEmpty;
+  }
+
+  /// Toggle a check-in and keep the streak counters in step.
+  ///
+  /// Returns the new "done today" state. Streak rules: a streak survives a
+  /// one-day gap and breaks the moment a full day is missed, which is the
+  /// behaviour people expect from a habit tracker.
+  bool toggleHabitToday(Habit h, {DateTime? now}) {
+    final ref = now ?? DateTime.now();
+    final today = _dayKey(ref);
+    final yest = _dayKey(ref.subtract(const Duration(days: 1)));
+    final yesterday = h.lastDoneAt != null &&
+        h.lastDoneAt!.substring(0, 10) == yest;
+
+    return db.transaction(() {
+      final had = habitDoneOn(h.id, today);
+      if (had) {
+        db.execute('DELETE FROM habit_logs WHERE habit_id = ? AND day = ?',
+            [h.id, today]);
+        // Rolling back today's tick must not erase a streak built before it.
+        return false;
+      }
+
+      db.execute(
+        'INSERT INTO habit_logs(id, habit_id, day, created_at) '
+        'VALUES(?, ?, ?, ?)',
+        [newId(), h.id, today, nowIso()],
+      );
+
+      if (h.lastDoneAt?.substring(0, 10) == today) {
+        // already counted today — keep the counter as it is
+      } else if (yesterday || h.lastDoneAt == null || h.streak == 0) {
+        h.streak = yesterday ? h.streak + 1 : 1;
+      } else {
+        // A gap of more than one day: the run is over, restart at one.
+        h.streak = 1;
+      }
+      if (h.streak > h.bestStreak) h.bestStreak = h.streak;
+      h.lastDoneAt = nowIso();
+      h.updatedAt = nowIso();
+      h.version += 1;
+      db.upsert('habits', h.toRow());
+      db.enqueue('habits', h.id, 'upsert', payload: jsonEncode(h.toRow()));
+      return true;
+    });
+  }
+
+  /// Longest run of consecutive checked-in days ending at [from].
+  int habitLongestRun(String habitId, {DateTime? from}) {
+    final days = habitDays(habitId).toSet();
+    if (days.isEmpty) return 0;
+    var cursor = from ?? DateTime.now();
+    // Walk backwards from today; stop at the first gap.
+    if (!days.contains(_dayKey(cursor))) {
+      cursor = cursor.subtract(const Duration(days: 1));
+      if (!days.contains(_dayKey(cursor))) return 0;
+    }
+    var best = 0;
+    while (days.contains(_dayKey(cursor))) {
+      best++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------ Health logs
+
+  List<HealthLog> healthLogs({String? metric, DateTime? from, DateTime? to}) {
+    var sql = 'SELECT * FROM health_logs WHERE deleted = 0';
+    final args = <Object?>[];
+    if (metric != null) {
+      sql += ' AND metric = ?';
+      args.add(metric);
+    }
+    if (from != null) {
+      sql += ' AND day >= ?';
+      args.add(_dayKey(from));
+    }
+    if (to != null) {
+      sql += ' AND day <= ?';
+      args.add(_dayKey(to));
+    }
+    sql += ' ORDER BY day DESC, created_at DESC LIMIT 500';
+    return db.select(sql, args).map(HealthLog.fromRow).toList();
+  }
+
+  void saveHealthLog(HealthLog h) {
+    h.updatedAt = nowIso();
+    h.version += 1;
+    db.transaction(() {
+      db.upsert('health_logs', h.toRow());
+      db.enqueue('health_logs', h.id, 'upsert',
+          payload: jsonEncode(h.toRow()));
+    });
+  }
+
+  void deleteHealthLog(HealthLog h) {
+    h.deleted = true;
+    h.updatedAt = nowIso();
+    h.version += 1;
+    db.transaction(() {
+      db.upsert('health_logs', h.toRow());
+      db.enqueue('health_logs', h.id, 'delete',
+          payload: jsonEncode({'id': h.id}));
+    });
+  }
+
+  /// Average of [metric] over the window, or null when nothing is recorded.
+  double? healthAverage(String metric, {DateTime? from, DateTime? to}) {
+    final rows = healthLogs(metric: metric, from: from, to: to);
+    if (rows.isEmpty) return null;
+    final sum = rows.fold<double>(0, (s, r) => s + r.value);
+    return sum / rows.length;
+  }
+
+  /// `yyyy-MM-dd` key used by every day-scoped table.
+  static String _dayKey(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
   // ------------------------------------------------------------ Dashboard
 
   Map<String, int> dashboardStats(String date) {

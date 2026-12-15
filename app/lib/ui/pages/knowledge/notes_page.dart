@@ -28,6 +28,11 @@ class _NotesPageState extends State<NotesPage> {
     ('artist', 'هنری'),
     ('reference', 'مرجع'),
     ('journal', 'روزنامه'),
+    ('article', 'مقاله'),
+    ('video', 'ویدیو'),
+    ('audio', 'صوتی'),
+    ('podcast', 'پادکست'),
+    ('book', 'کتاب'),
   ];
 
   @override
@@ -140,17 +145,8 @@ class _NotesPageState extends State<NotesPage> {
               ],
             ),
           const SizedBox(height: AmosSpacing.xl),
-          PanelCard(
-            title: 'فاز ۲ — دانش‌پایه و مقاله‌ها',
-            icon: Icons.menu_book_outlined,
-            trailing: Text('فاز ۲', style: AmosType.caption),
-            child: Text(
-              'بخش‌های «مقالات/ویدیوها»، «یادداشت‌های صوتی»، «پادکست/کتاب» و '
-              '«جستجوی معنایی» در فاز ۲ اضافه می‌شوند. در حال حاضر فقط '
-              'یادداشت‌های متنی با پوشه و برچسب به‌صورت کامل کار می‌کنند.',
-              style: AmosType.bodySmall,
-            ),
-          ),
+          const SizedBox(height: AmosSpacing.xl),
+          const _LibraryPanel(),
         ],
       ),
     );
@@ -274,6 +270,108 @@ class _NoteCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Content library: how much of each material type you have collected.
+///
+/// Articles, videos, audio notes, podcasts and books are notes with a
+/// dedicated folder — real records, not a separate store.
+class _LibraryPanel extends StatelessWidget {
+  const _LibraryPanel();
+
+  static const _types = [
+    ('article', 'مقالات', Icons.article_outlined),
+    ('video', 'ویدیوها', Icons.ondemand_video_outlined),
+    ('audio', 'یادداشت صوتی', Icons.graphic_eq_outlined),
+    ('podcast', 'پادکست', Icons.podcasts_outlined),
+    ('book', 'کتاب‌ها', Icons.menu_book_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final notes = scope.data.notes;
+
+    final counts = <String, int>{};
+    for (final n in notes) {
+      counts[n.folder] = (counts[n.folder] ?? 0) + 1;
+    }
+
+    return PanelCard(
+      title: 'کتابخانهٔ دانش',
+      icon: Icons.local_library_outlined,
+      trailing: Text('${Fmt.toFa(notes.length)} یادداشت',
+          style: AmosType.caption),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AmosSpacing.sm,
+            runSpacing: AmosSpacing.sm,
+            children: [
+              for (final (key, label, icon) in _types)
+                _TypeChip(
+                  label: label,
+                  icon: icon,
+                  count: counts[key] ?? 0,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'هر مقاله، ویدیو، پادکست یا کتاب را با پوشهٔ خودش ثبت کنید؛ '
+            'جستجوی سراسری عنوان، متن و برچسب‌ها همین‌جا کار می‌کند.',
+            style: AmosType.caption,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypeChip extends StatelessWidget {
+  const _TypeChip({
+    required this.label,
+    required this.icon,
+    required this.count,
+  });
+
+  final String label;
+  final IconData icon;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = count == 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: empty ? AmosColors.surfaceRaised : AmosColors.primarySoft,
+        borderRadius: BorderRadius.circular(AmosRadius.md),
+        border: Border.all(
+          color: empty ? AmosColors.border : AmosColors.primary,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon,
+              size: 15,
+              color: empty ? AmosColors.textMuted : AmosColors.primary),
+          const SizedBox(width: 7),
+          Text(label, style: AmosType.bodySmall),
+          const SizedBox(width: 8),
+          Text(
+            Fmt.toFa(count),
+            style: AmosType.caption.copyWith(
+              color: empty ? AmosColors.textMuted : AmosColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

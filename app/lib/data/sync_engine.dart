@@ -75,6 +75,9 @@ class SyncEngine extends ChangeNotifier {
     'transactions',
     'contacts',
     'notifications',
+    'goals',
+    'habits',
+    'health_logs',
   ];
 
   static const _tables = <String, String>{
@@ -86,6 +89,9 @@ class SyncEngine extends ChangeNotifier {
     'transactions': 'transactions',
     'contacts': 'contacts',
     'notifications': 'notifications',
+    'goals': 'goals',
+    'habits': 'habits',
+    'health_logs': 'health_logs',
   };
 
   void _emit(SyncStatus s) {
@@ -434,6 +440,22 @@ class SyncEngine extends ChangeNotifier {
       out['version'] = (out['version'] as num?)?.toInt() ?? 1;
     } else if (table == 'notifications') {
       boolify('deleted');
+    } else if (table == 'goals' ||
+        table == 'habits' ||
+        table == 'health_logs') {
+      boolify('deleted');
+      out['version'] = (out['version'] as num?)?.toInt() ?? 1;
+      if (table == 'goals') {
+        out['progress'] = (out['progress'] as num?)?.toInt() ?? 0;
+      }
+      if (table == 'habits') {
+        out['streak'] = (out['streak'] as num?)?.toInt() ?? 0;
+        out['best_streak'] = (out['best_streak'] as num?)?.toInt() ?? 0;
+        out['target'] = (out['target'] as num?)?.toInt() ?? 1;
+      }
+      if (table == 'health_logs') {
+        out['value'] = (out['value'] as num?)?.toDouble() ?? 0;
+      }
     }
     return out;
   }

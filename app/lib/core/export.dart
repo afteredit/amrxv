@@ -32,3 +32,40 @@ Future<String> writeExportFile(Map<String, Object?> payload) async {
   );
   return file.path;
 }
+
+/// Lists the JSON exports [writeExportFile] has produced, newest first.
+Future<List<String>> listExportFiles() async {
+  Directory dir = Directory.systemTemp;
+  try {
+    if (Platform.isAndroid) {
+      dir = await getExternalStorageDirectory() ??
+          await getApplicationDocumentsDirectory();
+    } else {
+      dir = await getApplicationSupportDirectory();
+    }
+  } catch (_) {
+    return const [];
+  }
+  try {
+    return dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.path)
+        .where((p) =>
+            p.endsWith('.json') && p.contains('amir_os_export_'))
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Reads one export file back into a map.
+Future<Map<String, Object?>> readExportFile(String path) async {
+  final raw = await File(path).readAsString();
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map<String, Object?>) {
+    throw const FormatException('ساختار فایل نامعتبر است');
+  }
+  return decoded;
+}

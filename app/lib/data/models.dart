@@ -1,4 +1,4 @@
-/// Domain models for AMIR OS Phase 1.
+/// Domain models for AMIR OS.
 ///
 /// Every entity carries the sync metadata required by the offline-first
 /// architecture: `id`, `createdAt`, `updatedAt`, `version`, `deleted`.
@@ -573,6 +573,227 @@ class AppNotification {
         createdAt: r['created_at'] as String? ?? nowIso(),
         updatedAt: r['updated_at'] as String? ?? r['created_at'] as String? ?? nowIso(),
         version: (r['version'] as num?)?.toInt() ?? 1,
+        deleted: ((r['deleted'] as int?) ?? 0) == 1,
+      );
+}
+
+// ---------------------------------------------------------------- Goal
+
+/// A goal with a horizon, a category and a progress percentage.
+///
+/// Mirrors the backend `Goals` sheet exactly so it syncs without a mapping
+/// layer.
+class Goal {
+  Goal({
+    required this.id,
+    required this.title,
+    this.horizon = 'mid', // short | mid | long
+    this.category = 'personal',
+    this.status = 'active', // active | paused | done | dropped
+    this.progress = 0,
+    this.dueAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.version = 1,
+    this.deleted = false,
+  });
+
+  String id;
+  String title;
+  String horizon;
+  String category;
+  String status;
+  int progress;
+  String? dueAt;
+  String createdAt;
+  String updatedAt;
+  int version;
+  bool deleted;
+
+  /// 0…1, clamped — safe to hand straight to a progress bar.
+  double get progressFraction =>
+      (progress.clamp(0, 100)) / 100.0;
+
+  bool get isDone => status == 'done';
+
+  Map<String, Object?> toRow() => {
+        'id': id,
+        'title': title,
+        'horizon': horizon,
+        'category': category,
+        'status': status,
+        'progress': progress,
+        'due_at': dueAt,
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+        'version': version,
+        'deleted': deleted ? 1 : 0,
+      };
+
+  factory Goal.fromRow(Map<String, Object?> r) => Goal(
+        id: r['id'] as String,
+        title: r['title'] as String? ?? '',
+        horizon: r['horizon'] as String? ?? 'mid',
+        category: r['category'] as String? ?? 'personal',
+        status: r['status'] as String? ?? 'active',
+        progress: ((r['progress'] as num?) ?? 0).toInt(),
+        dueAt: r['due_at'] as String?,
+        createdAt: r['created_at'] as String? ?? nowIso(),
+        updatedAt: r['updated_at'] as String? ?? nowIso(),
+        version: (r['version'] as int?) ?? 1,
+        deleted: ((r['deleted'] as int?) ?? 0) == 1,
+      );
+}
+
+// ---------------------------------------------------------------- Habit
+
+/// A repeating habit with a streak.
+///
+/// Streak state lives on the row itself (as the backend schema expects) so it
+/// syncs; the per-day check-in history lives in the device-local [HabitLog].
+class Habit {
+  Habit({
+    required this.id,
+    required this.name,
+    this.frequency = 'daily', // daily | weekly | monthly
+    this.target = 1,
+    this.streak = 0,
+    this.bestStreak = 0,
+    this.lastDoneAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.version = 1,
+    this.deleted = false,
+  });
+
+  String id;
+  String name;
+  String frequency;
+  int target;
+  int streak;
+  int bestStreak;
+  String? lastDoneAt;
+  String createdAt;
+  String updatedAt;
+  int version;
+  bool deleted;
+
+  Map<String, Object?> toRow() => {
+        'id': id,
+        'name': name,
+        'frequency': frequency,
+        'target': target,
+        'streak': streak,
+        'best_streak': bestStreak,
+        'last_done_at': lastDoneAt,
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+        'version': version,
+        'deleted': deleted ? 1 : 0,
+      };
+
+  factory Habit.fromRow(Map<String, Object?> r) => Habit(
+        id: r['id'] as String,
+        name: r['name'] as String? ?? '',
+        frequency: r['frequency'] as String? ?? 'daily',
+        target: ((r['target'] as num?) ?? 1).toInt(),
+        streak: ((r['streak'] as num?) ?? 0).toInt(),
+        bestStreak: ((r['best_streak'] as num?) ?? 0).toInt(),
+        lastDoneAt: r['last_done_at'] as String?,
+        createdAt: r['created_at'] as String? ?? nowIso(),
+        updatedAt: r['updated_at'] as String? ?? nowIso(),
+        version: (r['version'] as int?) ?? 1,
+        deleted: ((r['deleted'] as int?) ?? 0) == 1,
+      );
+}
+
+// ------------------------------------------------------------- Habit log
+
+/// One check-in day for a habit.
+///
+/// Deliberately device-local: it is not in the backend schema, so it is never
+/// pushed. Streak counters still sync because they live on [Habit].
+class HabitLog {
+  HabitLog({
+    required this.id,
+    required this.habitId,
+    required this.day,
+    required this.createdAt,
+  });
+
+  String id;
+  String habitId;
+
+  /// `yyyy-MM-dd`
+  String day;
+  String createdAt;
+
+  Map<String, Object?> toRow() => {
+        'id': id,
+        'habit_id': habitId,
+        'day': day,
+        'created_at': createdAt,
+      };
+
+  factory HabitLog.fromRow(Map<String, Object?> r) => HabitLog(
+        id: r['id'] as String,
+        habitId: r['habit_id'] as String? ?? '',
+        day: r['day'] as String? ?? '',
+        createdAt: r['created_at'] as String? ?? nowIso(),
+      );
+}
+
+// ------------------------------------------------------------ Health log
+
+/// A single health measurement for a day.
+///
+/// Metrics are free-form (`sleep`, `weight`, `stress`, `energy`, `steps`,
+/// `exercise`, `water`, `meditation`) so new ones need no migration. AMIR OS
+/// records what you tell it and reports trends — it never claims to diagnose.
+class HealthLog {
+  HealthLog({
+    required this.id,
+    required this.day,
+    required this.metric,
+    required this.value,
+    this.note = '',
+    required this.createdAt,
+    required this.updatedAt,
+    this.version = 1,
+    this.deleted = false,
+  });
+
+  String id;
+  String day;
+  String metric;
+  double value;
+  String note;
+  String createdAt;
+  String updatedAt;
+  int version;
+  bool deleted;
+
+  Map<String, Object?> toRow() => {
+        'id': id,
+        'day': day,
+        'metric': metric,
+        'value': value,
+        'note': note,
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+        'version': version,
+        'deleted': deleted ? 1 : 0,
+      };
+
+  factory HealthLog.fromRow(Map<String, Object?> r) => HealthLog(
+        id: r['id'] as String,
+        day: r['day'] as String? ?? '',
+        metric: r['metric'] as String? ?? '',
+        value: ((r['value'] as num?) ?? 0).toDouble(),
+        note: r['note'] as String? ?? '',
+        createdAt: r['created_at'] as String? ?? nowIso(),
+        updatedAt: r['updated_at'] as String? ?? nowIso(),
+        version: (r['version'] as int?) ?? 1,
         deleted: ((r['deleted'] as int?) ?? 0) == 1,
       );
 }

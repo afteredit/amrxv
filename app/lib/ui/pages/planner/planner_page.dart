@@ -8,8 +8,9 @@ import '../shell_helpers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rows.dart';
 import '../editors.dart';
+import '../habits/habits_page.dart';
 
-/// Daily Life hub: today's schedule, task list, routines (Phase 2 marked).
+/// Daily Life hub: today's schedule, the task list and the routines board.
 class PlannerPage extends StatefulWidget {
   const PlannerPage({super.key});
 
@@ -146,7 +147,7 @@ class _PlannerPageState extends State<PlannerPage> {
               TextButton.icon(
                 onPressed: () => _openRoutines(context),
                 icon: const Icon(Icons.repeat, size: 15),
-                label: Text('روتین‌ها (فاز ۲)', style: AmosType.caption),
+                label: Text('روتین‌ها', style: AmosType.caption),
               ),
             ],
           ),
@@ -179,23 +180,8 @@ class _PlannerPageState extends State<PlannerPage> {
   }
 
   void _openRoutines(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('روتین‌ها و عادات', style: AmosType.h3),
-        content: Text(
-          'این بخش در فاز ۲ (مدیریت عادات و روتین‌ها) پیاده‌سازی می‌شود. '
-          'در حال حاضر فقط کارهای تکراری (روزانه/هفتگی/ماهانه) در فهرست کارها '
-          'با برچسب «تکراری» نمایش داده می‌شوند.',
-          style: AmosType.bodySmall,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('متوجه شدم'),
-          ),
-        ],
-      ),
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const HabitsPage()),
     );
   }
 }

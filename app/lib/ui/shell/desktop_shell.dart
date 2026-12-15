@@ -7,6 +7,9 @@ import '../pages/dashboard/dashboard_page.dart';
 import '../pages/calendar/calendar_page.dart';
 import '../pages/finance/finance_page.dart';
 import '../pages/knowledge/notes_page.dart';
+import '../pages/assistant/assistant_page.dart';
+import '../pages/goals/goals_page.dart';
+import '../pages/health/health_page.dart';
 import '../pages/more/more_page.dart';
 import '../pages/planner/planner_page.dart';
 import '../pages/reports/reports_page.dart';
@@ -32,7 +35,7 @@ class NavItem {
   final IconData icon;
   final Widget Function(BuildContext) builder;
 
-  /// 1 = available in Phase 1, 2/3/4 = roadmap (explicitly labelled).
+  /// Kept for future staged rollouts; every item is 1 (shipped) today.
   final int phase;
 }
 
@@ -63,8 +66,8 @@ final List<NavItem> kNavItems = [
     fa: 'کسب‌وکار',
     en: 'Business',
     icon: Icons.workspaces_outlined,
-    builder: (_) => const DashboardPage(initialMode: DashboardMode.analytics),
-    phase: 2,
+    builder: (_) =>
+        const DashboardPage(initialMode: DashboardMode.analytics),
   ),
   NavItem(
     id: 'finance',
@@ -78,16 +81,14 @@ final List<NavItem> kNavItems = [
     fa: 'اهداف',
     en: 'Goals',
     icon: Icons.flag_outlined,
-    builder: (_) => const MorePage(section: 'goals'),
-    phase: 2,
+    builder: (_) => const GoalsPage(),
   ),
   NavItem(
     id: 'health',
     fa: 'سلامت و سبک زندگی',
     en: 'Health & Lifestyle',
     icon: Icons.favorite_outline,
-    builder: (_) => const MorePage(section: 'health'),
-    phase: 2,
+    builder: (_) => const HealthPage(),
   ),
   NavItem(
     id: 'knowledge',
@@ -102,15 +103,13 @@ final List<NavItem> kNavItems = [
     en: 'Reports',
     icon: Icons.insights_outlined,
     builder: (_) => const ReportsPage(),
-    phase: 2,
   ),
   NavItem(
     id: 'ai',
     fa: 'دستیار هوشمند',
     en: 'AI Assistant',
     icon: Icons.auto_awesome_outlined,
-    builder: (_) => const MorePage(section: 'ai'),
-    phase: 3,
+    builder: (_) => const AssistantPage(),
   ),
   NavItem(
     id: 'settings',

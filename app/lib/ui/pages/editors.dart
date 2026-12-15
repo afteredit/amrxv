@@ -58,6 +58,33 @@ Future<void> openProjectEditor(BuildContext context, {Project? project}) {
   );
 }
 
+Future<void> openGoalEditor(BuildContext context, {Goal? goal}) {
+  return Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _GoalEditor(goal: goal),
+    ),
+  );
+}
+
+Future<void> openHabitEditor(BuildContext context, {Habit? habit}) {
+  return Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _HabitEditor(habit: habit),
+    ),
+  );
+}
+
+Future<void> openHealthEditor(BuildContext context, {HealthLog? log}) {
+  return Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _HealthEditor(log: log),
+    ),
+  );
+}
+
 Future<void> openContactEditor(BuildContext context, {Contact? contact}) {
   return Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
@@ -1466,6 +1493,446 @@ class _ContactEditorState extends State<_ContactEditor> {
                 },
                 icon: const Icon(Icons.delete_outline, size: 16),
                 label: const Text('حذف مخاطب'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AmosColors.error,
+                  side: const BorderSide(color: AmosColors.error),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Goal
+
+class _GoalEditor extends StatefulWidget {
+  const _GoalEditor({this.goal});
+  final Goal? goal;
+
+  @override
+  State<_GoalEditor> createState() => _GoalEditorState();
+}
+
+class _GoalEditorState extends State<_GoalEditor> {
+  final _formKey = GlobalKey<FormState>();
+  late final _title = TextEditingController(text: widget.goal?.title ?? '');
+  late String _horizon = widget.goal?.horizon ?? 'mid';
+  late String _category = widget.goal?.category ?? 'personal';
+  late String _status = widget.goal?.status ?? 'active';
+  late int _progress = widget.goal?.progress ?? 0;
+  late String? _dueAt = widget.goal?.dueAt;
+  bool _saving = false;
+
+  static const _horizons = ['short', 'mid', 'long'];
+  static const _statuses = ['active', 'paused', 'done', 'dropped'];
+  static const _categories = [
+    'personal',
+    'career',
+    'finance',
+    'health',
+    'learning',
+    'project',
+  ];
+
+  static String _horizonFa(String v) => switch (v) {
+        'short' => 'کوتاه‌مدت',
+        'long' => 'بلندمدت',
+        _ => 'میان‌مدت',
+      };
+
+  static String _statusFa(String v) => switch (v) {
+        'paused' => 'متوقف',
+        'done' => 'تمام‌شده',
+        'dropped' => 'رهاشده',
+        _ => 'فعال',
+      };
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    final scope = AppScope.read(context);
+    final g = widget.goal;
+    final now = nowIso();
+    final next = Goal(
+      id: g?.id ?? newId(),
+      title: _title.text.trim(),
+      horizon: _horizon,
+      category: _category,
+      status: _status,
+      progress: _progress,
+      dueAt: _dueAt,
+      createdAt: g?.createdAt ?? now,
+      updatedAt: g?.updatedAt ?? now,
+      version: g?.version ?? 1,
+      deleted: g?.deleted ?? false,
+    );
+    await scope.data.saveGoal(next);
+    if (!mounted) return;
+    Navigator.pop(context);
+    showAmosSnack(context, g == null ? 'هدف ذخیره شد' : 'هدف ویرایش شد');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.read(context);
+
+    return _FormScaffold(
+      title: widget.goal == null ? 'هدف جدید' : 'ویرایش هدف',
+      onSave: _saving ? null : _save,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Field(
+              label: 'عنوان هدف',
+              required: true,
+              controller: _title,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'عنوان الزامی است'
+                  : null,
+            ),
+            _Dropdown<String>(
+              label: 'افق زمانی',
+              value: _horizon,
+              items: _horizons,
+              labelOf: _horizonFa,
+              onChanged: (v) => setState(() => _horizon = v ?? 'mid'),
+            ),
+            _Dropdown<String>(
+              label: 'دسته',
+              value: _category,
+              items: _categories,
+              labelOf: Fmt.categoryFa,
+              onChanged: (v) => setState(() => _category = v ?? 'personal'),
+            ),
+            _Dropdown<String>(
+              label: 'وضعیت',
+              value: _status,
+              items: _statuses,
+              labelOf: _statusFa,
+              onChanged: (v) => setState(() => _status = v ?? 'active'),
+            ),
+            const SizedBox(height: AmosSpacing.sm),
+            Text('پیشرفت — ${Fmt.toFa(_progress)}٪', style: AmosType.bodySmall),
+            Slider(
+              value: _progress.toDouble(),
+              min: 0,
+              max: 100,
+              divisions: 20,
+              label: '${Fmt.toFa(_progress)}٪',
+              onChanged: (v) => setState(() => _progress = v.round()),
+            ),
+            _DateField(
+              label: 'مهلت',
+              value: _dueAt,
+              onChanged: (v) => setState(() => _dueAt = v),
+            ),
+            if (widget.goal != null) ...[
+              const SizedBox(height: AmosSpacing.md),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await confirmDestructive(
+                    context,
+                    title: 'حذف هدف',
+                    message: '«${_title.text}» حذف شود؟',
+                  );
+                  if (ok && mounted) {
+                    await scope.data.removeGoal(widget.goal!);
+                    if (mounted) Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('حذف هدف'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AmosColors.error,
+                  side: const BorderSide(color: AmosColors.error),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------------------- Habit
+
+class _HabitEditor extends StatefulWidget {
+  const _HabitEditor({this.habit});
+  final Habit? habit;
+
+  @override
+  State<_HabitEditor> createState() => _HabitEditorState();
+}
+
+class _HabitEditorState extends State<_HabitEditor> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.habit?.name ?? '');
+  late String _frequency = widget.habit?.frequency ?? 'daily';
+  late int _target = widget.habit?.target ?? 1;
+  bool _saving = false;
+
+  static const _frequencies = ['daily', 'weekly', 'monthly'];
+
+  static String _freqFa(String v) => switch (v) {
+        'weekly' => 'هفتگی',
+        'monthly' => 'ماهانه',
+        _ => 'روزانه',
+      };
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    final scope = AppScope.read(context);
+    final h = widget.habit;
+    final now = nowIso();
+    final next = Habit(
+      id: h?.id ?? newId(),
+      name: _name.text.trim(),
+      frequency: _frequency,
+      target: _target,
+      streak: h?.streak ?? 0,
+      bestStreak: h?.bestStreak ?? 0,
+      lastDoneAt: h?.lastDoneAt,
+      createdAt: h?.createdAt ?? now,
+      updatedAt: h?.updatedAt ?? now,
+      version: h?.version ?? 1,
+      deleted: h?.deleted ?? false,
+    );
+    await scope.data.saveHabit(next);
+    if (!mounted) return;
+    Navigator.pop(context);
+    showAmosSnack(context, h == null ? 'عادت ذخیره شد' : 'عادت ویرایش شد');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.read(context);
+
+    return _FormScaffold(
+      title: widget.habit == null ? 'عادت جدید' : 'ویرایش عادت',
+      onSave: _saving ? null : _save,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Field(
+              label: 'نام عادت',
+              required: true,
+              controller: _name,
+              hint: 'مثلاً ورزش صبحگاهی',
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'نام الزامی است'
+                  : null,
+            ),
+            _Dropdown<String>(
+              label: 'تناوب',
+              value: _frequency,
+              items: _frequencies,
+              labelOf: _freqFa,
+              onChanged: (v) => setState(() => _frequency = v ?? 'daily'),
+            ),
+            _Dropdown<String>(
+              label: 'هدف در هر دوره',
+              value: '${_target}x',
+              items: ['1x', '2x', '3x', '5x', '7x'],
+              labelOf: (v) => '${Fmt.toFa(int.parse(v.replaceAll('x', '')))} بار',
+              onChanged: (v) => setState(
+                  () => _target = int.parse((v ?? '1x').replaceAll('x', ''))),
+            ),
+            if (widget.habit != null) ...[
+              const SizedBox(height: AmosSpacing.sm),
+              DetailRow('رکورد فعلی', '${Fmt.toFa(widget.habit!.streak)} روز',
+                  icon: Icons.local_fire_department_outlined),
+              DetailRow('بهترین رکورد',
+                  '${Fmt.toFa(widget.habit!.bestStreak)} روز',
+                  icon: Icons.emoji_events_outlined),
+              const SizedBox(height: AmosSpacing.md),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await confirmDestructive(
+                    context,
+                    title: 'حذف عادت',
+                    message: '«${_name.text}» حذف شود؟',
+                  );
+                  if (ok && mounted) {
+                    await scope.data.removeHabit(widget.habit!);
+                    if (mounted) Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('حذف عادت'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AmosColors.error,
+                  side: const BorderSide(color: AmosColors.error),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------- Health log
+
+class _HealthEditor extends StatefulWidget {
+  const _HealthEditor({this.log});
+  final HealthLog? log;
+
+  @override
+  State<_HealthEditor> createState() => _HealthEditorState();
+}
+
+class _HealthEditorState extends State<_HealthEditor> {
+  final _formKey = GlobalKey<FormState>();
+  late String _metric = widget.log?.metric ?? 'sleep';
+  late final _value = TextEditingController(
+      text: widget.log == null ? '' : _fmtValue(widget.log!.value));
+  late final _note = TextEditingController(text: widget.log?.note ?? '');
+  late String _day = widget.log?.day ?? _today();
+  bool _saving = false;
+
+  static const _metrics = [
+    'sleep',
+    'weight',
+    'stress',
+    'energy',
+    'steps',
+    'exercise',
+    'water',
+    'meditation',
+  ];
+
+  static String _fmtValue(double v) =>
+      v == v.roundToDouble() ? '${v.round()}' : '$v';
+
+  static String _today() {
+    final n = DateTime.now();
+    return '${n.year.toString().padLeft(4, '0')}-'
+        '${n.month.toString().padLeft(2, '0')}-'
+        '${n.day.toString().padLeft(2, '0')}';
+  }
+
+  static String _metricFa(String v) => switch (v) {
+        'sleep' => 'خواب (ساعت)',
+        'weight' => 'وزن (کیلو)',
+        'stress' => 'استرس (۱–۱۰)',
+        'energy' => 'انرژی (۱–۱۰)',
+        'steps' => 'گام',
+        'exercise' => 'ورزش (دقیقه)',
+        'water' => 'آب (لیتر)',
+        'meditation' => 'مدیتیشن (دقیقه)',
+        _ => v,
+      };
+
+  @override
+  void dispose() {
+    _value.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    final scope = AppScope.read(context);
+    final l = widget.log;
+    final now = nowIso();
+    final next = HealthLog(
+      id: l?.id ?? newId(),
+      day: _day,
+      metric: _metric,
+      value: double.tryParse(_value.text.trim()) ?? 0,
+      note: _note.text.trim(),
+      createdAt: l?.createdAt ?? now,
+      updatedAt: l?.updatedAt ?? now,
+      version: l?.version ?? 1,
+      deleted: l?.deleted ?? false,
+    );
+    await scope.data.saveHealthLog(next);
+    if (!mounted) return;
+    Navigator.pop(context);
+    showAmosSnack(context, l == null ? 'ثبت شد' : 'ویرایش شد');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.read(context);
+
+    return _FormScaffold(
+      title: widget.log == null ? 'ثبت سلامت' : 'ویرایش ثبت',
+      onSave: _saving ? null : _save,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Dropdown<String>(
+              label: 'شاخص',
+              value: _metric,
+              items: _metrics,
+              labelOf: _metricFa,
+              onChanged: (v) => setState(() => _metric = v ?? 'sleep'),
+            ),
+            _Field(
+              label: 'مقدار',
+              required: true,
+              controller: _value,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              validator: (v) =>
+                  (v == null || double.tryParse(v.trim()) == null)
+                      ? 'عدد وارد کنید'
+                      : null,
+            ),
+            _DateField(
+              label: 'تاریخ',
+              value: _day,
+              allowClear: false,
+              onChanged: (v) => setState(() => _day = v ?? _day),
+            ),
+            _Field(label: 'یادداشت', controller: _note, maxLines: 2),
+            const SizedBox(height: AmosSpacing.sm),
+            Text(
+              'AMIR OS روندها را گزارش می‌کند و هیچ ادعای تشخیص پزشکی ندارد.',
+              style: AmosType.caption,
+            ),
+            if (widget.log != null) ...[
+              const SizedBox(height: AmosSpacing.md),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await confirmDestructive(
+                    context,
+                    title: 'حذف ثبت',
+                    message: 'این ثبت حذف شود؟',
+                  );
+                  if (ok && mounted) {
+                    await scope.data.removeHealthLog(widget.log!);
+                    if (mounted) Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('حذف ثبت'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AmosColors.error,
                   side: const BorderSide(color: AmosColors.error),

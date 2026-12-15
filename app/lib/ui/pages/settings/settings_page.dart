@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/export.dart';
 import '../../../core/formatters.dart';
+import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
 import '../../../data/models.dart';
 import '../../../state/app_scope.dart';
@@ -10,9 +13,27 @@ import '../../widgets/common.dart';
 import 'server_connection_page.dart';
 
 /// Settings: account, server connection, sync, appearance, notifications,
-/// security, backup and about — with honest Phase 2 markers.
-class SettingsPage extends StatelessWidget {
+/// security, backup and about.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _pinSet = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPin();
+  }
+
+  Future<void> _refreshPin() async {
+    final v = await SecureStore.hasPin();
+    if (mounted) setState(() => _pinSet = v);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +180,7 @@ class SettingsPage extends StatelessWidget {
               _Tile(
                 icon: Icons.translate,
                 title: 'زبان',
-                subtitle: 'فارسی (پیش‌فرض) · English در فاز ۲',
+                subtitle: 'فارسی — زبان پیش‌فرض رابط',
                 trailing: StatusPill('فارسی'),
               ),
             ],
@@ -202,8 +223,14 @@ class SettingsPage extends StatelessWidget {
               _Tile(
                 icon: Icons.password_outlined,
                 title: 'قفل برنامه با رمز',
-                subtitle: 'فاز ۲',
-                badge: 'فاز ۲',
+                subtitle: _pinSet
+                    ? 'فعال است — هنگام باز شدن برنامه پرسیده می‌شود'
+                    : 'هنگام باز شدن برنامه رمز بخواهید',
+                trailing: _pinSet
+                    ? const StatusPill('فعال',
+                        color: AmosColors.success, filled: true)
+                    : const StatusPill('غیرفعال'),
+                onTap: () => _configurePin(context),
               ),
             ],
           ),
@@ -222,8 +249,8 @@ class SettingsPage extends StatelessWidget {
               _Tile(
                 icon: Icons.file_upload_outlined,
                 title: 'بازیابی از فایل',
-                subtitle: 'فاز ۲ (همگام‌سازی پشتیبان)',
-                badge: 'فاز ۲',
+                subtitle: 'آخرین خروجی‌های JSON را بخوانید و بازگردانید',
+                onTap: () => _restoreJson(context),
               ),
             ],
           ),
@@ -237,7 +264,7 @@ class SettingsPage extends StatelessWidget {
                 icon: Icons.apps,
                 title: 'AMIR OS',
                 subtitle:
-                    'نسخه Phase 1 · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
+                    'نسخه Phase 5 · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
               ),
               _Tile(
                 icon: Icons.storage_outlined,
@@ -270,6 +297,211 @@ class SettingsPage extends StatelessWidget {
     }
     return auto ? 'خودکار فعال' : 'همگام‌سازی دستی';
   }
+
+  /// Lists the JSON exports on disk and restores the one picked.
+  Future<void> _restoreJson(BuildContext context) async {
+    final files = await listExportFiles();
+    if (!context.mounted) return;
+    if (files.isEmpty) {
+      showAmosSnack(context, 'هنوز خروجی‌ای ذخیره نشده است', error: true);
+      return;
+    }
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AmosSpacing.lg),
+              child: Text('انتخاب پشتیبان', style: AmosType.h3),
+            ),
+            for (final f in files.take(12))
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(
+                  f.split(RegExp(r'[/\\]')).last,
+                  style: AmosType.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  DateTime.tryParse(
+                            RegExp(r'(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})')
+                                .firstMatch(f)
+                                ?.group(1)
+                                ?.replaceAll('-', ':').replaceAll('T', ' ') ??
+                            '',
+                          )?.toLocal().toString() ??
+                      f,
+                  style: AmosType.caption,
+                ),
+                onTap: () => Navigator.pop(ctx, f),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+
+    final ok = await confirmDestructive(
+      context,
+      title: 'بازیابی پشتیبان',
+      message:
+          'داده‌های فایل انتخاب‌شده روی دیتابیس فعلی نوشته می‌شوند. '
+          'رکوردهای موجود با همان شناسه به‌روزرسانی می‌شوند. ادامه می‌دهید؟',
+      confirmLabel: 'بازیابی',
+    );
+    if (!ok || !context.mounted) return;
+
+    try {
+      final payload = await readExportFile(picked);
+      final scope = AppScope.read(context);
+      const tables = <String, String>{
+        'projects': 'projects',
+        'tasks': 'tasks',
+        'notes': 'notes',
+        'events': 'events',
+        'accounts': 'accounts',
+        'transactions': 'transactions',
+        'contacts': 'contacts',
+      };
+      var count = 0;
+      final db = scope.repos.db;
+      for (final entry in tables.entries) {
+        final rows = payload[entry.key];
+        if (rows is! List) continue;
+        for (final r in rows) {
+          if (r is! Map) continue;
+          final row = Map<String, Object?>.from(r);
+          final id = row['id'];
+          if (id is! String || id.isEmpty) continue;
+          db.upsert(entry.value, row);
+          db.enqueue(entry.value, id, 'upsert',
+              payload: _encode(row));
+          count++;
+        }
+      }
+      await scope.data.reloadAll();
+      if (context.mounted) {
+        showAmosSnack(context,
+            '${Fmt.toFa(count)} رکورد بازیابی شد');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showAmosSnack(context, 'خطا در بازیابی: $e', error: true);
+      }
+    }
+  }
+
+  /// Set, change or remove the app lock PIN.
+  Future<void> _configurePin(BuildContext context) async {
+    final ctrl = TextEditingController();
+    var error = '';
+
+    Future<String?> ask(String title, String hint) async {
+      return showDialog<String>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setD) => AlertDialog(
+            title: Text(title, style: AmosType.h3),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(hint, style: AmosType.bodySmall),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  autofocus: true,
+                  textAlign: TextAlign.center,
+                  style: AmosType.h2.copyWith(letterSpacing: 6),
+                  decoration: InputDecoration(
+                    hintText: '••••',
+                    errorText: error.isEmpty ? null : error,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, ctrl.text),
+                child: const Text('ادامه'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_pinSet) {
+      final current = await ask('رمز فعلی را وارد کنید',
+          'برای تغییر یا حذف قفل، ابتدا رمز فعلی لازم است.');
+      if (current == null || !context.mounted) return;
+      if (!await SecureStore.verifyPin(current)) {
+        showAmosSnack(context, 'رمز نادرست است', error: true);
+        return;
+      }
+
+      final choice = await showModalBottomSheet<int>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.password_outlined),
+                title: const Text('تغییر رمز'),
+                onTap: () => Navigator.pop(ctx, 1),
+              ),
+              ListTile(
+                leading: const Icon(Icons.lock_open_outlined),
+                title: const Text('حذف قفل'),
+                onTap: () => Navigator.pop(ctx, 2),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null || !context.mounted) return;
+      if (choice == 2) {
+        await SecureStore.clearPin();
+        await _refreshPin();
+        if (context.mounted) showAmosSnack(context, 'قفل برنامه حذف شد');
+        return;
+      }
+      ctrl.clear();
+      error = '';
+    }
+
+    final first = await ask(
+        _pinSet ? 'رمز جدید' : 'ایجاد رمز قفل',
+        'چهار رقم یا بیشتر. این رمز فقط روی همین دستگاه نگه داشته می‌شود.');
+    if (first == null || !context.mounted) return;
+    if (first.length < 4) {
+      showAmosSnack(context, 'رمز باید دست‌کم ۴ رقم باشد', error: true);
+      return;
+    }
+    ctrl.clear();
+    final again = await ask('تکرار رمز', 'برای اطمینان، دوباره وارد کنید.');
+    if (again == null || !context.mounted) return;
+    if (again != first) {
+      showAmosSnack(context, 'رمزها یکسان نیستند', error: true);
+      return;
+    }
+    await SecureStore.setPin(first);
+    await _refreshPin();
+    if (context.mounted) showAmosSnack(context, 'قفل برنامه فعال شد');
+  }
+
+  static String _encode(Map<String, Object?> row) => jsonEncode(row);
 
   Future<void> _exportJson(BuildContext context) async {
     try {

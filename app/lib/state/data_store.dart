@@ -27,6 +27,12 @@ class DataStore extends ChangeNotifier {
   List<Transaction> transactions = [];
   List<Contact> contacts = [];
   List<AppNotification> notifications = [];
+  List<Goal> goals = [];
+  List<Habit> habits = [];
+  List<HealthLog> healthLogs = [];
+
+  /// `habitId -> set of yyyy-MM-dd` check-ins, loaded once per reload.
+  Map<String, Set<String>> habitCheckins = {};
 
   Map<String, int> stats = {};
   int unreadNotifications = 0;
@@ -129,6 +135,22 @@ class DataStore extends ChangeNotifier {
     _notify();
   }
 
+  void reloadGoals() {
+    goals = repos.goals();
+    _notify();
+  }
+
+  void reloadHabits() {
+    habits = repos.habits();
+    habitCheckins = repos.habitDaysAll();
+    _notify();
+  }
+
+  void reloadHealth() {
+    healthLogs = repos.healthLogs();
+    _notify();
+  }
+
   void reloadStats() {
     final now = DateTime.now();
     final date =
@@ -146,6 +168,9 @@ class DataStore extends ChangeNotifier {
     reloadFinance();
     reloadContacts();
     reloadNotifications();
+    reloadGoals();
+    reloadHabits();
+    reloadHealth();
     reloadStats();
   }
 
@@ -225,6 +250,49 @@ class DataStore extends ChangeNotifier {
   Future<void> removeContact(Contact c) async {
     repos.deleteContact(c);
     await _afterMutation();
+  }
+
+  Future<void> saveGoal(Goal g) async {
+    repos.saveGoal(g);
+    await _afterMutation();
+  }
+
+  Future<void> removeGoal(Goal g) async {
+    repos.deleteGoal(g);
+    await _afterMutation();
+  }
+
+  Future<void> saveHabit(Habit h) async {
+    repos.saveHabit(h);
+    await _afterMutation();
+  }
+
+  Future<void> removeHabit(Habit h) async {
+    repos.deleteHabit(h);
+    await _afterMutation();
+  }
+
+  /// Tick or untick today's check-in for [h]; returns the new state.
+  Future<bool> toggleHabit(Habit h) async {
+    final done = repos.toggleHabitToday(h);
+    reloadHabits();
+    return done;
+  }
+
+  Future<void> saveHealthLog(HealthLog hl) async {
+    repos.saveHealthLog(hl);
+    await _afterMutation();
+  }
+
+  Future<void> removeHealthLog(HealthLog hl) async {
+    repos.deleteHealthLog(hl);
+    await _afterMutation();
+  }
+
+  /// Persists the monthly budget (a plain setting, not a synced entity).
+  Future<void> setBudget(double value) async {
+    repos.setMonthlyBudget(value);
+    notifyListeners();
   }
 
   Future<void> readNotification(String id) async {

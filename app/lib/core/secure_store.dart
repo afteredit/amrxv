@@ -61,6 +61,36 @@ class SecureStore {
     }
   }
 
+  // ----------------------------------------------------------- app lock
+
+  static const _kPin = 'amir.app_pin';
+
+  /// FNV-1a 64-bit of the PIN, hex encoded.
+  ///
+  /// This guards the UI on a device someone else is holding; it is not a
+  /// credential and must never be treated as one. Kept dependency-free and
+  /// deterministic so the same PIN always unlocks.
+  static String hashPin(String pin) {
+    var h = 0xcbf29ce484222325;
+    final units = pin.codeUnits;
+    for (final u in units) {
+      h ^= u;
+      h = (h * 0x100000001b3) & 0xffffffffffffffff;
+    }
+    return h.toRadixString(16).padLeft(16, '0');
+  }
+
+  static Future<bool> hasPin() async =>
+      (await _storage.read(key: _kPin)) != null;
+
+  static Future<bool> verifyPin(String pin) async =>
+      (await _storage.read(key: _kPin)) == hashPin(pin);
+
+  static Future<void> setPin(String pin) =>
+      _storage.write(key: _kPin, value: hashPin(pin));
+
+  static Future<void> clearPin() => _storage.delete(key: _kPin);
+
   static Future<void> clear() async {
     await _storage.delete(key: _kAccess);
     await _storage.delete(key: _kRefresh);
