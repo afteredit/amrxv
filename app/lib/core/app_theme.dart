@@ -125,12 +125,6 @@ ThemeData buildAmosTheme() {
         borderRadius: BorderRadius.circular(AmosRadius.sm),
       ),
     ),
-    tabBarTheme: const TabBarTheme(
-      labelColor: AmosColors.primary,
-      unselectedLabelColor: AmosColors.textMuted,
-      indicatorColor: AmosColors.primary,
-      overlayColor: MaterialStatePropertyAll<Color?>(Color(0x14FFFFFF)),
-    ),
     checkboxTheme: CheckboxThemeData(
       fillColor: MaterialStateProperty.resolveWith(
         (states) => states.contains(MaterialState.selected)
@@ -180,6 +174,7 @@ ThemeData buildAmosTheme() {
       unselectedLabelColor: AmosColors.textSecondary,
       indicatorColor: AmosColors.primary,
       indicatorSize: TabBarIndicatorSize.label,
+      overlayColor: MaterialStatePropertyAll<Color?>(Color(0x14FFFFFF)),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: AmosColors.surfaceRaised,
