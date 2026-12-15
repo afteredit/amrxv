@@ -123,8 +123,8 @@ class GlassPanel extends StatelessWidget {
             border: border ?? Border.all(color: AmosGlass.edge),
             gradient: sheen
                 ? const LinearGradient(
-                    begin: Alignment.topStart,
-                    end: Alignment.bottomEnd,
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
                     stops: [0, .45, 1],
                     colors: [
                       AmosGlass.sheen,

@@ -120,8 +120,8 @@ class AmosGlass {
       border: Border.all(color: borderColor ?? edge),
       gradient: sheen
           ? const LinearGradient(
-              begin: Alignment.topStart,
-              end: Alignment.bottomEnd,
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
               stops: [0, .45, 1],
               colors: [sheenColor, Colors.transparent, Colors.transparent],
             )
