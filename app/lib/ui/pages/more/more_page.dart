@@ -80,11 +80,7 @@ class _MainMorePage extends StatelessWidget {
           const SizedBox(height: AmosSpacing.lg),
           SectionHeader('کارها و پروژه‌ها', icon: Icons.checklist_outlined),
           Container(
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             child: Column(
               children: [
                 _MoreTile(
@@ -136,11 +132,7 @@ class _MainMorePage extends StatelessWidget {
           ),
           SectionHeader('دانش و گزارش', icon: Icons.menu_book_outlined),
           Container(
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             child: Column(
               children: [
                 _MoreTile(
@@ -358,11 +350,7 @@ class ProjectsPage extends StatelessWidget {
                     .tasks(projectId: p.id)
                     .length;
                 return Container(
-                  decoration: BoxDecoration(
-                    color: AmosColors.surface,
-                    borderRadius: BorderRadius.circular(AmosRadius.md),
-                    border: Border.all(color: AmosColors.border),
-                  ),
+                  decoration: AmosGlass.box(radius: AmosRadius.md),
                   padding: const EdgeInsets.all(AmosSpacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,12 +528,7 @@ class _ContactShellState extends State<_ContactShell> {
                     itemBuilder: (context, i) {
                       final c = list[i];
                       return Container(
-                        decoration: BoxDecoration(
-                          color: AmosColors.surface,
-                          borderRadius:
-                              BorderRadius.circular(AmosRadius.md),
-                          border: Border.all(color: AmosColors.border),
-                        ),
+                        decoration: AmosGlass.box(radius: AmosRadius.md),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         child: Row(
@@ -635,11 +618,7 @@ class _FinanceReportsPage extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(AmosSpacing.lg),
-              decoration: BoxDecoration(
-                color: AmosColors.surface,
-                borderRadius: BorderRadius.circular(AmosRadius.md),
-                border: Border.all(color: AmosColors.border),
-              ),
+              decoration: AmosGlass.box(radius: AmosRadius.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

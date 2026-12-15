@@ -328,11 +328,7 @@ class _Group extends StatelessWidget {
         children: [
           SectionHeader(title, icon: icon),
           Container(
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             child: Column(
               children: [
                 for (var i = 0; i < children.length; i++) ...[

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
@@ -39,6 +41,106 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Smoked-glass container — the standard BLACKRIDGE card.
+///
+/// Translucent fill over the Jet Black canvas with a hairline edge. [sheen]
+/// adds the faint cherry reflection; keep it to hero panels only, so red stays
+/// the signature rather than the dominant colour.
+class GlassCard extends StatelessWidget {
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.sheen = false,
+    this.strong = false,
+    this.radius = AmosRadius.lg,
+    this.padding = const EdgeInsets.all(AmosSpacing.lg),
+    this.onTap,
+  });
+
+  final Widget child;
+  final bool sheen;
+  final bool strong;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(
+      decoration: AmosGlass.box(
+        radius: radius,
+        sheen: sheen,
+        strong: strong,
+      ),
+      padding: padding,
+      child: child,
+    );
+    if (onTap == null) return box;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(radius),
+      child: box,
+    );
+  }
+}
+
+/// True glass: a live blur of whatever sits behind it.
+///
+/// Reserved for surfaces that genuinely float above content — the navigation
+/// bars, sheets, dialogs and the FAB. Blurring every card would cost more than
+/// it buys, so ordinary cards use [GlassCard] instead.
+class GlassPanel extends StatelessWidget {
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.radius = AmosRadius.lg,
+    this.sheen = false,
+    this.sigma = AmosGlass.blurSigma,
+    this.color,
+    this.border,
+  });
+
+  final Widget child;
+  final double radius;
+  final bool sheen;
+  final double sigma;
+
+  /// Override the wash — bars use a near-opaque graphite so the blur behind
+  /// them reads as frosted glass rather than as a window.
+  final Color? color;
+  final Border? border;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color ?? AmosGlass.fill,
+            borderRadius: BorderRadius.circular(radius),
+            border: border ?? Border.all(color: AmosGlass.edge),
+            gradient: sheen
+                ? const LinearGradient(
+                    begin: Alignment.topStart,
+                    end: Alignment.bottomEnd,
+                    stops: [0, .45, 1],
+                    colors: [
+                      AmosGlass.sheen,
+                      Colors.transparent,
+                      Colors.transparent,
+                    ],
+                  )
+                : null,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Flat metric tile used by dashboards.
 class MetricCard extends StatelessWidget {
   const MetricCard({
@@ -63,11 +165,7 @@ class MetricCard extends StatelessWidget {
     final content = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AmosSpacing.lg),
-      decoration: BoxDecoration(
-        color: AmosColors.surface,
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border),
-      ),
+      decoration: AmosGlass.box(radius: AmosRadius.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -108,7 +206,7 @@ class MetricCard extends StatelessWidget {
     if (onTap == null) return content;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AmosRadius.md),
+      borderRadius: BorderRadius.circular(AmosRadius.lg),
       child: content,
     );
   }
@@ -136,11 +234,7 @@ class PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AmosColors.surface,
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border),
-      ),
+      decoration: AmosGlass.box(radius: AmosRadius.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

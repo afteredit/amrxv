@@ -64,11 +64,7 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(height: AmosSpacing.lg),
           Container(
             padding: const EdgeInsets.all(AmosSpacing.lg),
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             child: Column(
               children: [
                 Row(
@@ -134,11 +130,7 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
           const SizedBox(height: AmosSpacing.sm),
           Container(
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             padding: const EdgeInsets.all(AmosSpacing.md),
             child: selectedEvents.isEmpty
                 ? Padding(

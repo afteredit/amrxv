@@ -425,11 +425,7 @@ class _FinancePageState extends State<FinancePage> {
       );
     }
     return Container(
-      decoration: BoxDecoration(
-        color: AmosColors.surface,
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border),
-      ),
+      decoration: AmosGlass.box(radius: AmosRadius.md),
       padding: const EdgeInsets.symmetric(horizontal: AmosSpacing.md),
       child: Column(
         children: [
@@ -474,11 +470,7 @@ class _FinancePageState extends State<FinancePage> {
           )
         else
           Container(
-            decoration: BoxDecoration(
-              color: AmosColors.surface,
-              borderRadius: BorderRadius.circular(AmosRadius.md),
-              border: Border.all(color: AmosColors.border),
-            ),
+            decoration: AmosGlass.box(radius: AmosRadius.md),
             padding: const EdgeInsets.all(AmosSpacing.md),
             child: Column(
               children: [

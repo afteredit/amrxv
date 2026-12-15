@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../widgets/common.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
 import '../pages/more/more_page.dart';
@@ -115,11 +116,10 @@ class _CompactShellState extends State<CompactShell> {
       ),
       bottomNavigationBar: widget.embedded
           ? null
-          : Container(
-              decoration: const BoxDecoration(
-                color: AmosColors.surface,
-                border: Border(top: BorderSide(color: AmosColors.border)),
-              ),
+          : GlassPanel(
+              radius: 0,
+              color: const Color(0xE618191C),
+              border: const Border(top: BorderSide(color: AmosGlass.edge)),
               child: SafeArea(
                 child: SizedBox(
                   height: 62,

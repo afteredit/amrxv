@@ -163,11 +163,7 @@ class _PlannerPageState extends State<PlannerPage> {
             )
           else
             Container(
-              decoration: BoxDecoration(
-                color: AmosColors.surface,
-                borderRadius: BorderRadius.circular(AmosRadius.md),
-                border: Border.all(color: AmosColors.border),
-              ),
+              decoration: AmosGlass.box(radius: AmosRadius.md),
               child: Column(
                 children: [
                   for (var i = 0; i < filtered.length; i++) ...[

@@ -33,11 +33,10 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
     return Scaffold(
       backgroundColor: AmosColors.background,
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AmosColors.surface,
-          border: Border(top: BorderSide(color: AmosColors.border)),
-        ),
+      bottomNavigationBar: GlassPanel(
+        radius: 0,
+        color: const Color(0xE618191C),
+        border: const Border(top: BorderSide(color: AmosGlass.edge)),
         child: SafeArea(
           child: SizedBox(
             height: 60,
@@ -224,11 +223,7 @@ class _TodayWidget extends StatelessWidget {
     final upcoming = scope.data.events.take(3).toList();
 
     return Container(
-      decoration: BoxDecoration(
-        color: AmosColors.surface,
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border),
-      ),
+      decoration: AmosGlass.box(radius: AmosRadius.md),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,11 +310,7 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AmosColors.surface,
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        border: Border.all(color: AmosColors.border),
-      ),
+      decoration: AmosGlass.box(radius: AmosRadius.md),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

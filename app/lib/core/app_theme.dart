@@ -43,16 +43,18 @@ ThemeData buildAmosTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AmosRadius.md),
-        side: const BorderSide(color: AmosColors.border),
+        borderRadius: BorderRadius.circular(AmosRadius.lg),
+        side: const BorderSide(color: AmosGlass.edge),
       ),
     ),
     dialogTheme: DialogTheme(
       backgroundColor: AmosColors.surface,
       elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black54,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AmosRadius.lg),
-        side: const BorderSide(color: AmosColors.borderStrong),
+        borderRadius: BorderRadius.circular(AmosRadius.xl),
+        side: const BorderSide(color: AmosGlass.edgeStrong),
       ),
       titleTextStyle: AmosType.h2,
       contentTextStyle: AmosType.body,
@@ -167,8 +169,11 @@ ThemeData buildAmosTheme() {
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AmosColors.surface,
       surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: AmosColors.borderStrong,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AmosRadius.lg)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AmosRadius.xl)),
+        side: BorderSide(color: AmosGlass.edge),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
@@ -192,6 +197,17 @@ ThemeData buildAmosTheme() {
       todayForegroundColor:
           const MaterialStatePropertyAll(AmosColors.primary),
       todayBorder: const BorderSide(color: AmosColors.primary),
+    ),
+    // Soft, short, iOS-like page transitions — nothing bouncy, nothing long.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+      },
     ),
     drawerTheme: const DrawerThemeData(
       backgroundColor: AmosColors.surface,

@@ -143,13 +143,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AmosColors.surface,
-                              borderRadius:
-                                  BorderRadius.circular(AmosRadius.md),
-                              border:
-                                  Border.all(color: AmosColors.border),
-                            ),
+                            decoration: AmosGlass.box(radius: AmosRadius.md),
                             child: Row(
                               children: [
                                 Container(
