@@ -76,6 +76,8 @@ ThemeData buildAmosTheme() {
         borderSide: const BorderSide(color: AmosColors.error),
       ),
     ),
+    // Interaction feedback stays quiet: a short Cherry Red wash on hover and
+    // press, never a colour change. Selection is the same red, always.
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AmosColors.primary,
@@ -88,6 +90,15 @@ ThemeData buildAmosTheme() {
           borderRadius: BorderRadius.circular(AmosRadius.md),
         ),
         textStyle: AmosType.button,
+        overlayColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.pressed)) {
+            return Colors.white.withOpacity(alpha: .22);
+          }
+          if (states.contains(MaterialState.hovered)) {
+            return Colors.white.withOpacity(alpha: .12);
+          }
+          return null;
+        }),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -99,13 +110,45 @@ ThemeData buildAmosTheme() {
           borderRadius: BorderRadius.circular(AmosRadius.md),
         ),
         textStyle: AmosType.button,
+        overlayColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.pressed) ||
+              states.contains(MaterialState.hovered)) {
+            return AmosColors.primary.withOpacity(alpha: .14);
+          }
+          return null;
+        }),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AmosColors.primary,
         textStyle: AmosType.button,
+        overlayColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.pressed) ||
+              states.contains(MaterialState.hovered)) {
+            return AmosColors.primary.withOpacity(alpha: .14);
+          }
+          return null;
+        }),
       ),
+    ),
+    // Selection always reads as Cherry Red — the one place the accent is
+    // allowed to speak loudly, because a selection is a deliberate choice.
+    chipTheme: ChipThemeData(
+      backgroundColor: AmosColors.surface,
+      side: const BorderSide(color: AmosColors.border),
+      selectedColor: AmosColors.primary,
+      labelStyle: AmosType.bodySmall,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AmosRadius.sm),
+      ),
+    ),
+    tabBarTheme: const TabBarTheme(
+      labelColor: AmosColors.primary,
+      unselectedLabelColor: AmosColors.textMuted,
+      indicatorColor: AmosColors.primary,
+      overlayColor: MaterialStatePropertyAll<Color?>(Color(0x14FFFFFF)),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: MaterialStateProperty.resolveWith(
