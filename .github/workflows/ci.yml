@@ -1,0 +1,304 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  # Manual runs: Actions → CI → Run workflow. The build jobs below are opt-in
+  # so an ordinary manual run still only costs an analyze + test cycle.
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: Build the release APK
+        type: boolean
+        default: false
+      build_exe:
+        description: Build the Windows release EXE
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain
+        run: flutter --version
+
+      - name: Generate platform scaffolding
+        # The repository carries the custom Android/Windows sources; flutter
+        # create fills in whatever else the build needs (gradle wrapper,
+        # res/values, styles, ...). git checkout then restores our files so
+        # the customisations are never overwritten.
+        run: |
+          flutter create --platforms=android,windows --org com.amiros --project-name amir_os .
+          git checkout -- android windows pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          # The stock template test pumps a `MyApp` this project does not have.
+          rm -f test/widget_test.dart
+
+      - name: Install system SQLite (unit tests link against libsqlite3)
+        # The unit tests link against libsqlite3, which the runner image does
+        # not always carry. A transient mirror failure must not fail the job,
+        # so the refresh is best-effort and the install is retried.
+        run: |
+          sudo apt-get update -q || true
+          ok=0
+          for i in 1 2 3; do
+            if sudo apt-get install -y -q --no-install-recommends libsqlite3-dev; then
+              ok=1
+              break
+            fi
+            echo "attempt $i failed; retrying in 5s"
+            sleep 5
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::could not install libsqlite3-dev"
+            exit 1
+          fi
+          dpkg -s libsqlite3-dev > /dev/null
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      # Each step writes its output into the job summary so failures are
+      # readable from the API, and re-raises the real exit code (a plain
+      # `cmd | tee` would report tee's status and mask the failure).
+      - name: Analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings > "$RUNNER_TEMP/analyze.log" 2>&1
+          status=$?
+          {
+            echo '## flutter analyze (exit '$status')'
+            echo '```'
+            cat "$RUNNER_TEMP/analyze.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/analyze.log"
+          # Surface every diagnostic as a GitHub annotation so the failure is
+          # readable from the API (log/artifact downloads are not).
+          while IFS= read -r line; do
+            echo "::error::$line"
+          done < <(grep -E '^ +(error|warning) . ' "$RUNNER_TEMP/analyze.log" || true)
+          exit $status
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > "$RUNNER_TEMP/test.log" 2>&1
+          status=$?
+          {
+            echo '## flutter test (exit '$status')'
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          tail -80 "$RUNNER_TEMP/test.log"
+          # Annotations are capped at 10 per step, so collapse the whole
+          # failure report into a few multi-line messages.
+          python3 - "$RUNNER_TEMP/test.log" <<'PYEOF'
+          import re, sys
+          lines = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n')
+          fails, blocks, cur = [], [], None
+          for ln in lines:
+              if '[E]' in ln:
+                  name = ln.split(': ', 1)[-1].replace(' [E]', '').strip()
+                  fails.append(name)
+                  cur = [ln]
+                  blocks.append(cur)
+              elif cur is not None:
+                  if re.match(r'^\d\d:\d\d \+', ln):
+                      cur = None
+                  elif ln.strip():
+                      cur.append(ln)
+          seen, uniq = set(), []
+          for f in fails:
+              if f not in seen:
+                  seen.add(f); uniq.append(f)
+          # Workflow commands are line based, so newlines must be %0A.
+          def emit(msg, title=None):
+              head = '::error title=' + title + '::' if title else '::error::'
+              print(head + msg.replace('\n', '%0A'))
+          if uniq:
+              emit(str(len(uniq)) + ' test(s) failed:\n' + '\n'.join('- ' + u for u in uniq),
+                   'Failing tests')
+          for b in blocks[:8]:
+              emit('\n'.join(b[:16]))
+          PYEOF
+          exit $status
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analysis-and-test-logs
+          path: |
+            ${{ runner.temp }}/analyze.log
+            ${{ runner.temp }}/test.log
+            app/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Release APK, on demand: push with "[apk]" anywhere in the commit message.
+  # (A standalone workflow_dispatch file cannot be dispatched until GitHub has
+  # indexed it, which only happens from the default branch — so the manual
+  # build lives here, where the push event already gives us an entry point.)
+  build-apk:
+    name: Build APK
+    needs: analyze-and-test
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate platform scaffolding
+        run: |
+          flutter create --platforms=android --org com.amiros --project-name amir_os .
+          git checkout -- android pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          rm -f test/widget_test.dart
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        shell: bash
+        run: |
+          set +e
+          flutter build apk --release > "$RUNNER_TEMP/build.log" 2>&1
+          status=$?
+          tail -150 "$RUNNER_TEMP/build.log"
+          if [ $status -ne 0 ]; then
+            # Gradle's diagnosis sits at the end of the log; ship it as one
+            # multi-line annotation (workflow commands are line based, hence %0A).
+            python3 - "$RUNNER_TEMP/build.log" <<'PYEOF'
+          import sys
+          lines = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n')
+          tail = [l for l in lines if l.strip()][-70:]
+          msg = 'flutter build apk failed (tail of the log):\n' + '\n'.join(tail)
+          print('::error title=APK build failed::' + msg.replace('\n', '%0A'))
+          PYEOF
+          fi
+          exit $status
+
+      - name: Collect the APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk ../AMIR-OS-APK.apk
+          ls -la ../AMIR-OS-APK.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMIR-OS-APK
+          path: AMIR-OS-APK.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  # Release Windows EXE, on demand: push with "[exe]" in the commit message.
+  build-windows:
+    name: Build Windows EXE
+    needs: analyze-and-test
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_exe) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[exe]')) }}
+    # windows-latest now ships Visual Studio 2026 (v18), which Flutter 3.24.5
+    # does not recognise — it falls back to the "Visual Studio 16 2019"
+    # generator and CMake fails (flutter/flutter#178648). The 2022 image has
+    # the VS 17 toolchain this SDK version supports.
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # subosito/flutter-action shells out to `unzip`, which GitHub removed
+      # from the Windows runner image (subosito/flutter-action#408), so the
+      # SDK is cloned directly instead. Same pinned tag as the Linux jobs.
+      - name: Set up Flutter
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch 3.24.5 https://github.com/flutter/flutter.git $root
+          "$root\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Generate platform scaffolding
+        run: |
+          flutter --version
+          flutter create --platforms=windows --org com.amiros --project-name amir_os .
+          git checkout -- windows pubspec.yaml lib analysis_options.yaml assets 2>$null
+          if (Test-Path test/widget_test.dart) { Remove-Item test/widget_test.dart }
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build release EXE
+        shell: bash
+        run: |
+          set +e
+          flutter build windows --release > "$RUNNER_TEMP/build.log" 2>&1
+          status=$?
+          tail -150 "$RUNNER_TEMP/build.log"
+          if [ $status -ne 0 ]; then
+            python3 - "$RUNNER_TEMP/build.log" <<'PYEOF'
+          import sys
+          lines = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n')
+          tail = [l for l in lines if l.strip()][-70:]
+          msg = 'flutter build windows failed (tail of the log):\n' + '\n'.join(tail)
+          print('::error title=Windows build failed::' + msg.replace('\n', '%0A'))
+          PYEOF
+          fi
+          exit $status
+
+      - name: Collect the build
+        run: |
+          $out = "../AMIR-OS-Windows"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/release/* $out
+          Get-ChildItem $out | Select-Object Name, Length
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMIR-OS-Windows
+          path: AMIR-OS-Windows
+          if-no-files-found: error
+          retention-days: 30

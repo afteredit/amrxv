@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Platform channel results are intentionally dynamic JSON maps.
+    avoid_dynamic_calls: ignore
+  exclude:
+    - build/**
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    unnecessary_const: true
