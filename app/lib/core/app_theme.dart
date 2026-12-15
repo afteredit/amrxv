@@ -90,15 +90,8 @@ ThemeData buildAmosTheme() {
           borderRadius: BorderRadius.circular(AmosRadius.md),
         ),
         textStyle: AmosType.button,
-        overlayColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.pressed)) {
-            return Colors.white.withOpacity(alpha: .22);
-          }
-          if (states.contains(MaterialState.hovered)) {
-            return Colors.white.withOpacity(alpha: .12);
-          }
-          return null;
-        }),
+        // No explicit overlay: styleFrom derives a quiet wash from the white
+        // foreground, denser on press than on hover.
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -110,26 +103,14 @@ ThemeData buildAmosTheme() {
           borderRadius: BorderRadius.circular(AmosRadius.md),
         ),
         textStyle: AmosType.button,
-        overlayColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.pressed) ||
-              states.contains(MaterialState.hovered)) {
-            return AmosColors.primary.withOpacity(alpha: .14);
-          }
-          return null;
-        }),
+        overlayColor: AmosColors.primary.withOpacity(.16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AmosColors.primary,
         textStyle: AmosType.button,
-        overlayColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.pressed) ||
-              states.contains(MaterialState.hovered)) {
-            return AmosColors.primary.withOpacity(alpha: .14);
-          }
-          return null;
-        }),
+        overlayColor: AmosColors.primary.withOpacity(.16),
       ),
     ),
     // Selection always reads as Cherry Red — the one place the accent is
