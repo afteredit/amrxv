@@ -29,20 +29,27 @@ Built with **Flutter 3.24.5**. Targets **Android** and **Windows**.
 
 ---
 
-## Feature set (Phase 1)
+## Feature set (Phase 5)
+
+Everything below is implemented and backed by SQLite. Nothing is mocked, and
+nothing is labelled as "coming later".
 
 | Area | What works |
 | --- | --- |
-| Dashboard | Today's agenda, active projects, income/expense, donut + bar charts |
-| Planner | Task list with status/project/date/search filters, priority, due dates |
+| Dashboard | Command / Focus / Analytics modes, today's agenda, active projects, income-expense donut and bars, live specialised snapshot |
+| Planner | Task list with status/project/date/search filters, priority, due dates, routines board |
 | Calendar | Jalali month grid, event creation, 15-minute pre-start reminders |
-| Notes | Folders, tags, full-text search, pinning |
-| Finance | Accounts, income/expense, category and daily breakdowns |
+| Goals | Short / mid / long horizons, progress, status, due dates, CRUD |
+| Habits | Check-ins, streak + best-streak, 30-day heat strip, frequency and target |
+| Health | Sleep, weight, stress, energy, steps, exercise, water, meditation — averages, 14-point trends, history, honest no-diagnosis disclaimer |
+| Notes | Folders, tags, full-text search, pinning, plus article / video / audio / podcast / book library |
+| Finance | Accounts, income-expense, category and daily breakdowns, **monthly budget with a live spend bar** |
 | Contacts | Categories, search, tap-to-call ready fields |
-| Reports | Period totals, category split, daily series |
+| Reports | 6-month cash flow, financial ratios, project report, contact breakdown, health report, month-over-month growth |
+| Assistant | Today's plan, overdue priorities, week summary, note digest, budget suggestion, stalled-progress alerts — all computed locally, no cloud |
 | Notifications | In-app inbox, unread badge, mark-all-read |
-| Settings | Server connection, login, auto-sync interval, logout |
-| Global search | Fuzzy search across all six entity types, opens the record |
+| Settings | Server connection, login, auto-sync interval, **app-lock PIN**, JSON export **and restore**, logout |
+| Global search | Fuzzy search across all entity types, opens the record |
 
 ---
 
@@ -200,6 +207,29 @@ cursors live in SQLite.
 ---
 
 ## Design notes
+
+### BLACKRIDGE EDITION
+
+| Role | Token | Hex |
+| --- | --- | --- |
+| Canvas (70 %) | Jet Black | `#0B0B0C` |
+| Cards | Deep Graphite | `#18191C` |
+| Panels | Dark Titanium | `#25262A` |
+| Secondary text (20 %) | Smoke Grey | `#8A8D93` |
+| Primary text | Pure White | `#F5F5F5` |
+| Signature (10 %) | Cherry Red | `#C8102E` |
+
+Cherry Red is the signature, never the dominant colour: it appears on primary
+actions, current selections and deliberate points of emphasis only, so that
+when it shows up it commands attention.
+
+Surfaces are **smoky glass** — a translucent wash over the black canvas with
+hairline edges (`AmosGlass`), a faint cherry sheen on a handful of hero panels,
+and a live backdrop blur on the bars that float over content (`GlassPanel`).
+Radii are 8/12/18/24 for a luxury-minimal curve, and page transitions use the
+short, soft Cupertino builder.
+
+### Behaviour
 
 - **Week starts Saturday**, matching the Persian calendar.
 - `div(a,b) = a ~/ b`, `mod(a,b) = a - (a~/b)*b` — Dart's `%` has the wrong

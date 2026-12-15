@@ -84,8 +84,20 @@ a typed model built by `Model.fromRow`.
 ## Theming and typography
 
 `core/theme.dart` holds the design tokens (`AmosColors`, `AmosType`,
-`AmosSpacing`, `AmosRadius`); `core/app_theme.dart` turns them into a
-`ThemeData`. The app is dark-first with a single accent (`AmosColors.primary`).
+`AmosSpacing`, `AmosRadius`) and the **BLACKRIDGE** glass tokens (`AmosGlass`);
+`core/app_theme.dart` turns them into a `ThemeData`.
+
+- **70 % black** — Jet Black `#0B0B0C` carries the canvas.
+- **20 % grey** — Deep Graphite `#18191C` cards, Dark Titanium `#25262A`
+  panels, Smoke Grey `#8A8D93` secondary text.
+- **10 % red** — Cherry Red `#C8102E` is the signature: primary actions,
+  current selections, points of emphasis. Nowhere else.
+
+`GlassCard` is the standard container — a translucent wash and a hairline
+edge, no blur cost. `GlassPanel` adds a real `BackdropFilter` and is reserved
+for surfaces that genuinely float above content (the navigation bars). Radii
+are 8/12/18/24; page transitions use the short Cupertino builder.
+
 Vazirmatn is bundled in `assets/fonts` at four weights.
 
 ## Jalali calendar
