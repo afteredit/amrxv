@@ -313,19 +313,6 @@ class _SidebarTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (item.phase > 1)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AmosColors.borderStrong),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: Text(
-                      'فاز ${Fmt.toFa(item.phase)}',
-                      style: AmosType.caption.copyWith(fontSize: 9),
-                    ),
-                  ),
               ],
             ),
           ),
