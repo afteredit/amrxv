@@ -526,7 +526,7 @@ class Repositories {
       sql += ' AND horizon = ?';
       args.add(horizon);
     }
-    sql += ' ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, '
+    sql += " ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, "
         'due_at IS NULL, due_at, created_at DESC';
     return db.select(sql, args).map(Goal.fromRow).toList();
   }

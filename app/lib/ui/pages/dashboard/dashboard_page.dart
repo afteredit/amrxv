@@ -936,7 +936,7 @@ class AnalyticsMode extends StatelessWidget {
               children: [
                 _categoryPanel(byCategory, totalCat),
                 const SizedBox(height: AmosSpacing.lg),
-                _taskPanel(taskRate, taskDone, taskTotal),
+                _taskPanel(context, taskRate, taskDone, taskTotal),
               ],
             )
           else
@@ -945,7 +945,7 @@ class AnalyticsMode extends StatelessWidget {
               children: [
                 Expanded(flex: 3, child: _categoryPanel(byCategory, totalCat)),
                 const SizedBox(width: AmosSpacing.lg),
-                Expanded(flex: 2, child: _taskPanel(taskRate, taskDone, taskTotal)),
+                Expanded(flex: 2, child: _taskPanel(context, taskRate, taskDone, taskTotal)),
               ],
             ),
           const SizedBox(height: AmosSpacing.lg),
@@ -1024,7 +1024,7 @@ class AnalyticsMode extends StatelessWidget {
     );
   }
 
-  Widget _taskPanel(double rate, int done, int total) {
+  Widget _taskPanel(BuildContext context, double rate, int done, int total) {
     return PanelCard(
       title: 'عملکرد کارها',
       icon: Icons.track_changes_outlined,

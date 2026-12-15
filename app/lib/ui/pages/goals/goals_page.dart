@@ -18,7 +18,7 @@ class GoalsPage extends StatelessWidget {
   static const _horizons = [
     ('short', 'کوتاه‌مدت', Icons.bolt_outlined),
     ('mid', 'میان‌مدت', Icons.route_outlined),
-    ('long', 'بلندمدت', Icons.mountain_outlined),
+    ('long', 'بلندمدت', Icons.terrain_outlined),
   ];
 
   @override

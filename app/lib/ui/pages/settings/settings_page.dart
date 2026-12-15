@@ -383,7 +383,7 @@ class _SettingsPageState extends State<SettingsPage> {
           count++;
         }
       }
-      await scope.data.reloadAll();
+      scope.data.reloadAll();
       if (context.mounted) {
         showAmosSnack(context,
             '${Fmt.toFa(count)} رکورد بازیابی شد');
