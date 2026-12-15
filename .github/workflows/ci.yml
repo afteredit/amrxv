@@ -55,9 +55,25 @@ jobs:
           rm -f test/widget_test.dart
 
       - name: Install system SQLite (unit tests link against libsqlite3)
+        # The unit tests link against libsqlite3, which the runner image does
+        # not always carry. A transient mirror failure must not fail the job,
+        # so the refresh is best-effort and the install is retried.
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q libsqlite3-0 libsqlite3-dev
+          sudo apt-get update -q || true
+          ok=0
+          for i in 1 2 3; do
+            if sudo apt-get install -y -q --no-install-recommends libsqlite3-dev; then
+              ok=1
+              break
+            fi
+            echo "attempt $i failed; retrying in 5s"
+            sleep 5
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::could not install libsqlite3-dev"
+            exit 1
+          fi
+          dpkg -s libsqlite3-dev > /dev/null
 
       - name: Resolve dependencies
         run: flutter pub get
