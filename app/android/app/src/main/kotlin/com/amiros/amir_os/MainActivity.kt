@@ -60,6 +60,16 @@ class MainActivity : FlutterActivity() {
                             result.success(launchApp(pkg))
                         }
                     }
+                    "openAppInfo" -> {
+                        val pkg = call.arguments as? String
+                        if (pkg.isNullOrEmpty()) result.success(false)
+                        else result.success(openAppInfo(pkg))
+                    }
+                    "uninstallApp" -> {
+                        val pkg = call.arguments as? String
+                        if (pkg.isNullOrEmpty()) result.success(false)
+                        else result.success(uninstallApp(pkg))
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -183,6 +193,41 @@ class MainActivity : FlutterActivity() {
             bitmap
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /**
+     * Opens the system "App info" screen for [pkg]. Launchers surface this on
+     * a long-press; it is the only honest way to reach permissions, storage
+     * and force-stop without shipping a permissions UI of our own.
+     */
+    private fun openAppInfo(pkg: String): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = android.net.Uri.parse("package:$pkg")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Hands the uninstall confirmation to the system. An ordinary app cannot
+     * remove another package itself — asking Android to do it is the correct
+     * behaviour, not a limitation to work around.
+     */
+    private fun uninstallApp(pkg: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

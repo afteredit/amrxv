@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_theme.dart';
 import 'core/secure_store.dart';
+import 'core/theme_style.dart';
 import 'core/theme.dart';
 import 'state/app_scope.dart';
 import 'ui/shell/compact_shell.dart';
@@ -19,7 +20,17 @@ class AmirOsApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return graph.wrap(
-      builder: (context) => const _MaterialApp(),
+      builder: (context) {
+        // The style lives in DataStore so it survives restarts and notifies
+        // every listener on change. Mirror it here — before any descendant
+        // builds — so context-free helpers (`AmosGlass.box`) follow too.
+        final style = AppScope.of(context).data.themeStyle;
+        AmosStyleScope.current = style;
+        return AmosStyleScope(
+          style: style,
+          child: const _MaterialApp(),
+        );
+      },
     );
   }
 }

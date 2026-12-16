@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/theme_style.dart';
 
 /// Section header used across every page.
 class SectionHeader extends StatelessWidget {
@@ -76,9 +77,11 @@ class GlassCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return box;
+    final t = AmosStyleScope.tokens;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(
+          radius == AmosRadius.lg ? t.radiusLg : radius),
       child: box,
     );
   }
@@ -95,7 +98,7 @@ class GlassPanel extends StatelessWidget {
     required this.child,
     this.radius = AmosRadius.lg,
     this.sheen = false,
-    this.sigma = AmosGlass.blurSigma,
+    this.sigma,
     this.color,
     this.border,
   });
@@ -103,7 +106,10 @@ class GlassPanel extends StatelessWidget {
   final Widget child;
   final double radius;
   final bool sheen;
-  final double sigma;
+
+  /// Backdrop blur. `null` means "ask the active style" — flat styles get no
+  /// blur at all, which is both the correct look and the correct cost.
+  final double? sigma;
 
   /// Override the wash — bars use a near-opaque graphite so the blur behind
   /// them reads as frosted glass rather than as a window.
@@ -112,30 +118,42 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AmosStyleScope.tokens;
+    final effectiveSigma = sigma ?? t.blurSigma;
+    final r = BorderRadius.circular(radius == AmosRadius.lg ? t.radiusLg : radius);
+
+    Widget surface = DecoratedBox(
+      decoration: color == null && border == null
+          ? AmosGlass.box(radius: radius, sheen: sheen, strong: true)
+          : BoxDecoration(
+              color: color ?? t.fill,
+              borderRadius: r,
+              border: border ?? (t.borderWidth > 0 ? t.border : const Border()),
+              boxShadow: t.shadow,
+              gradient: sheen || t.sheen
+                  ? const LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      stops: [0, .45, 1],
+                      colors: [
+                        AmosGlass.sheen,
+                        Colors.transparent,
+                        Colors.transparent,
+                      ],
+                    )
+                  : null,
+            ),
+      child: child,
+    );
+
+    // No blur, no clip: flat styles render straight onto the canvas.
+    if (effectiveSigma <= 0) return surface;
+
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: r,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color ?? AmosGlass.fill,
-            borderRadius: BorderRadius.circular(radius),
-            border: border ?? Border.all(color: AmosGlass.edge),
-            gradient: sheen
-                ? const LinearGradient(
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                    stops: [0, .45, 1],
-                    colors: [
-                      AmosGlass.sheen,
-                      Colors.transparent,
-                      Colors.transparent,
-                    ],
-                  )
-                : null,
-          ),
-          child: child,
-        ),
+        filter: ImageFilter.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma),
+        child: surface,
       ),
     );
   }

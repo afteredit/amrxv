@@ -6,6 +6,8 @@ import '../../../core/export.dart';
 import '../../../core/formatters.dart';
 import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
+import '../../../core/launcher_prefs.dart';
+import '../../../core/theme_style.dart';
 import '../../../data/models.dart';
 import '../../../state/app_scope.dart';
 import '../shell_helpers.dart';
@@ -37,6 +39,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final prefs = AppScope.of(context).data.launcherPrefs;
     final scope = AppScope.of(context);
     final auth = scope.auth;
     final st = scope.sync.status;
@@ -164,6 +167,15 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'ظاهر',
             icon: Icons.palette_outlined,
             children: [
+              _Tile(
+                icon: Icons.style_outlined,
+                title: 'استایل ظاهری',
+                subtitle:
+                    '${scope.data.themeStyle.fa} — ${scope.data.themeStyle.blurb}',
+                trailing: const Icon(Icons.chevron_left,
+                    size: 18, color: AmosColors.textMuted),
+                onTap: () => _pickThemeStyle(context, scope),
+              ),
               const _Tile(
                 icon: Icons.dark_mode_outlined,
                 title: 'تم تیره',
@@ -182,6 +194,86 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: 'زبان',
                 subtitle: 'فارسی — زبان پیش‌فرض رابط',
                 trailing: StatusPill('فارسی'),
+              ),
+            ],
+          ),
+
+          // ------------------------------------------------ launcher
+          _Group(
+            title: 'لانچر',
+            icon: Icons.grid_view_outlined,
+            children: [
+              _SliderTile(
+                icon: Icons.view_column_outlined,
+                title: 'ستون‌های کشوی برنامه‌ها',
+                value: prefs.gridCols.toDouble(),
+                min: 3,
+                max: 8,
+                divisions: 5,
+                label: '${Fmt.toFa(prefs.gridCols)} ستون',
+                onChanged: (v) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(gridCols: v.round())),
+              ),
+              _SliderTile(
+                icon: Icons.crop_square,
+                title: 'اندازهٔ آیکون',
+                value: prefs.iconSize,
+                min: 32,
+                max: 72,
+                divisions: 10,
+                label: '${Fmt.toFa(prefs.iconSize.round())} پیکسل',
+                onChanged: (v) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(iconSize: v)),
+              ),
+              _MenuTile(
+                icon: Icons.category_outlined,
+                title: 'شکل آیکون',
+                value: prefs.shape.fa,
+                options: [
+                  for (final sh in AmosIconShape.values) (sh.name, sh.fa),
+                ],
+                onSelected: (id) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(shape: AmosIconShape.fromId(id))),
+              ),
+              _SwitchTile(
+                icon: Icons.auto_awesome_outlined,
+                title: 'نوار پرکاربردترین‌ها',
+                subtitle: 'بر اساس استفادهٔ واقعی شما، روی صفحهٔ خانه و کشو',
+                value: prefs.showSuggestions,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(showSuggestions: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.sort_by_alpha,
+                title: 'دسته‌بندی هوشمند',
+                subtitle: 'گروه‌بندی برنامه‌ها به‌جای فهرست یکدست',
+                value: prefs.categorize,
+                onChanged: (v) =>
+                    scope.data.setLauncherPrefs(prefs.copyWith(categorize: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.drag_indicator,
+                title: 'فهرست الفبا',
+                subtitle: 'نوار کنار کشو برای پرش سریع',
+                value: prefs.showAlphabetIndex,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(showAlphabetIndex: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.swipe_up,
+                title: 'بالا کشیدن → کشوی برنامه‌ها',
+                subtitle: 'حرکت رو به بالا روی صفحهٔ خانه',
+                value: prefs.swipeUpOpensDrawer,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(swipeUpOpensDrawer: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.notifications_active_outlined,
+                title: 'نشانگر اعلان روی آیکون',
+                subtitle: 'تعداد خوانده‌نشده‌ها، فقط از اعلان‌های داخل‌برنامه‌ای',
+                value: prefs.showBadges,
+                onChanged: (v) =>
+                    scope.data.setLauncherPrefs(prefs.copyWith(showBadges: v)),
               ),
             ],
           ),
@@ -264,7 +356,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: Icons.apps,
                 title: 'AMIR OS',
                 subtitle:
-                    'نسخه Phase 5 · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
+                    'نسخه ۱٫۰ رسمی · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
+                trailing: StatusPill('پایدار', color: AmosColors.success),
               ),
               _Tile(
                 icon: Icons.storage_outlined,
@@ -503,6 +596,62 @@ class _SettingsPageState extends State<SettingsPage> {
 
   static String _encode(Map<String, Object?> row) => jsonEncode(row);
 
+  /// Shows the ten switchable visual styles and applies the chosen one.
+  Future<void> _pickThemeStyle(BuildContext context, AppScope scope) async {
+    final selected = scope.data.themeStyle;
+    final picked = await showModalBottomSheet<AmosThemeStyle>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * .82,
+          ),
+          decoration: BoxDecoration(
+            color: AmosColors.surface,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(AmosRadius.xl)),
+            border: const Border(top: BorderSide(color: AmosGlass.edgeStrong)),
+          ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(AmosSpacing.lg, AmosSpacing.lg,
+                AmosSpacing.lg, AmosSpacing.xl),
+            shrinkWrap: true,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('استایل ظاهری',
+                        style: AmosType.h2.copyWith(fontSize: 17)),
+                  ),
+                  Text(
+                    '${Fmt.toFa(AmosThemeStyle.values.length)} استایل',
+                    style: AmosType.caption,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'سطح‌ها، گوشه‌ها، کادرها و عمق بر اساس انتخاب بازطراحی '
+                'می‌شوند؛ رنگ و تایپوگرافی ثابت می‌مانند.',
+                style: AmosType.bodySmall,
+              ),
+              const SizedBox(height: AmosSpacing.lg),
+              for (final style in AmosThemeStyle.values)
+                _StyleOption(
+                  style: style,
+                  selected: style == selected,
+                  onTap: () => Navigator.of(sheetContext).pop(style),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked != null) scope.data.setThemeStyle(picked);
+  }
+
   Future<void> _exportJson(BuildContext context) async {
     try {
       final scope = AppScope.read(context);
@@ -649,5 +798,295 @@ class _Tile extends StatelessWidget {
 
     if (onTap == null) return content;
     return InkWell(onTap: onTap, child: content);
+  }
+}
+
+/// One row in the style picker: a live sample of the surface it will produce.
+class _StyleOption extends StatelessWidget {
+  const _StyleOption({
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AmosThemeStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensFor(style);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AmosRadius.md),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AmosColors.primary.withOpacity(.10)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AmosRadius.md),
+              border: Border.all(
+                color: selected ? AmosColors.primary : AmosColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // A real sample of the surface, not a swatch of colour — the
+                // whole point of these styles is how they treat depth.
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: t.decoration(radius: t.radiusMd, strong: true),
+                  child: Center(
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: AmosColors.primary,
+                        borderRadius:
+                            BorderRadius.circular(t.radiusSm.clamp(0, 12).toDouble()),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              style.fa,
+                              style: AmosType.body.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? AmosColors.primary
+                                    : AmosColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          Text(style.en, style: AmosType.caption),
+                          const SizedBox(width: 8),
+                          if (selected)
+                            const Icon(Icons.check_circle,
+                                size: 17, color: AmosColors.primary)
+                          else
+                            const Icon(Icons.radio_button_unchecked,
+                                size: 17, color: AmosColors.textMuted),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(style.blurb, style: AmosType.caption),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------ launcher controls
+
+/// A labelled slider row — the right control when the value is a quantity
+/// (columns, pixels) rather than a choice.
+class _SliderTile extends StatelessWidget {
+  const _SliderTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final String label;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: AmosColors.textSecondary),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(title, style: AmosType.body),
+              ),
+              Text(label,
+                  style: AmosType.caption
+                      .copyWith(color: AmosColors.primary)),
+            ],
+          ),
+          Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A switch row — for the booleans.
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AmosColors.textSecondary),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AmosType.body),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: AmosType.caption),
+                  ],
+                ],
+              ),
+            ),
+            Switch(
+              value: value,
+              onChanged: onChanged,
+              activeColor: AmosColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row that opens a small option list — for icon shape and anything else
+/// with a handful of named answers.
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final List<(String, String)> options;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (sheet) => Container(
+            decoration: BoxDecoration(
+              color: AmosColors.surface,
+              borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AmosRadius.xl)),
+              border:
+                  const Border(top: BorderSide(color: AmosGlass.edgeStrong)),
+            ),
+            padding: const EdgeInsets.fromLTRB(
+                AmosSpacing.lg, AmosSpacing.lg, AmosSpacing.lg, AmosSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title,
+                    style: AmosType.h2.copyWith(fontSize: 16)),
+                const SizedBox(height: 8),
+                for (final (id, label) in options)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AmosRadius.md),
+                    onTap: () => Navigator.pop(sheet, id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(label, style: AmosType.body),
+                          ),
+                          if (id == value)
+                            const Icon(Icons.check,
+                                size: 17, color: AmosColors.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (picked != null) onSelected(picked);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AmosColors.textSecondary),
+            const SizedBox(width: 11),
+            Expanded(child: Text(title, style: AmosType.body)),
+            Text(value,
+                style: AmosType.caption.copyWith(color: AmosColors.primary)),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_left,
+                size: 18, color: AmosColors.textMuted),
+          ],
+        ),
+      ),
+    );
   }
 }

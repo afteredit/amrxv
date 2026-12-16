@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -58,7 +60,12 @@ Future<AppGraph> buildAppGraph() async {
 
   await auth.restore();
   sync.loadAutoSync();
+  data.loadPreferences();
   data.reloadAll();
+  // Warm the installed-app list so the drawer and the home screen both read
+  // one decoded set of icons instead of decoding twice. Failures are
+  // swallowed — a device that refuses the query simply shows no drawer.
+  unawaited(data.loadInstalledApps().catchError((_) {}));
 
   return AppGraph(auth: auth, sync: sync, data: data, repos: repos, api: api);
 }

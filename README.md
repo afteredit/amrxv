@@ -223,11 +223,45 @@ Cherry Red is the signature, never the dominant colour: it appears on primary
 actions, current selections and deliberate points of emphasis only, so that
 when it shows up it commands attention.
 
+**Framing.** Outlines are *lit edges* rather than uniform wires: brighter
+across the top, quiet down the sides, so a panel reads as a surface catching
+light instead of a boxed-in rectangle. Radii are 10/14/20/28, and depth comes
+from a single soft shadow — never from a heavy border.
+
 Surfaces are **smoky glass** — a translucent wash over the black canvas with
 hairline edges (`AmosGlass`), a faint cherry sheen on a handful of hero panels,
 and a live backdrop blur on the bars that float over content (`GlassPanel`).
-Radii are 8/12/18/24 for a luxury-minimal curve, and page transitions use the
-short, soft Cupertino builder.
+Radii run 10/14/20/28 for a soft contemporary curve, and page transitions use
+the short, soft Cupertino builder.
+
+### Ten switchable styles
+
+`Settings → ظاهر → استایل ظاهری` picks between ten surface treatments. The
+palette, typography and iconography never change — only how depth, outlines,
+radii and fill are expressed, which is what actually distinguishes these
+styles from one another.
+
+| | Style | Reads as |
+| --- | --- | --- |
+| 1 | Skeuomorphism | lit top edge, brushed gradient, weighted physical shadow |
+| 2 | Neumorphism | same-colour fill as the canvas, two opposed shadows |
+| 3 | Glassmorphism | smoked glass, lit edge, live backdrop blur (default) |
+| 4 | Claymorphism | puffy, very round, fill lighter than the canvas |
+| 5 | Brutalism | 2 px bone rule, 0–4 px radius, hard 7 px offset shadow |
+| 6 | Minimalism | flat, one micro-shadow, no depth at all |
+| 7 | Maximalism | tinted fill, Cherry-to-violet wash, coloured shadow |
+| 8 | Liquid Glass | heavy blur, vertical translucency ramp, bright bevel |
+| 9 | Bento Grid | uniform squircles, flat fill, no shadow — the grid leads |
+| 10 | Spatial UI | deep ambient + tight contact shadow, z-axis hierarchy |
+
+Each style is a recipe of `AmosStyleTokens` (radii, outline, depth, fill,
+blur, gutter) resolved by `AmosStyleScope`. The selection persists in the
+`settings` table under `theme_style`, and the whole tree repaints on change.
+
+**Implementation note:** `BoxShadow` has no `inset` in Flutter — the moulded
+look of Claymorphism and Neumorphism comes from a directional fill ramp, not
+inner shadows. And `Alignment.topStart` does not exist; it is
+`AlignmentDirectional.topStart`.
 
 ### Behaviour
 
