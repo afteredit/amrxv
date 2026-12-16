@@ -6,6 +6,7 @@ import '../../../core/export.dart';
 import '../../../core/formatters.dart';
 import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
+import '../../../core/launcher_prefs.dart';
 import '../../../core/theme_style.dart';
 import '../../../data/models.dart';
 import '../../../state/app_scope.dart';
@@ -38,6 +39,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final prefs = AppScope.of(context).data.launcherPrefs;
     final scope = AppScope.of(context);
     final auth = scope.auth;
     final st = scope.sync.status;
@@ -192,6 +194,86 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: 'زبان',
                 subtitle: 'فارسی — زبان پیش‌فرض رابط',
                 trailing: StatusPill('فارسی'),
+              ),
+            ],
+          ),
+
+          // ------------------------------------------------ launcher
+          _Group(
+            title: 'لانچر',
+            icon: Icons.grid_view_outlined,
+            children: [
+              _SliderTile(
+                icon: Icons.view_column_outlined,
+                title: 'ستون‌های کشوی برنامه‌ها',
+                value: prefs.gridCols.toDouble(),
+                min: 3,
+                max: 8,
+                divisions: 5,
+                label: '${Fmt.toFa(prefs.gridCols)} ستون',
+                onChanged: (v) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(gridCols: v.round())),
+              ),
+              _SliderTile(
+                icon: Icons.crop_square,
+                title: 'اندازهٔ آیکون',
+                value: prefs.iconSize,
+                min: 32,
+                max: 72,
+                divisions: 10,
+                label: '${Fmt.toFa(prefs.iconSize.round())} پیکسل',
+                onChanged: (v) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(iconSize: v)),
+              ),
+              _MenuTile(
+                icon: Icons.category_outlined,
+                title: 'شکل آیکون',
+                value: prefs.shape.fa,
+                options: [
+                  for (final sh in AmosIconShape.values) (sh.name, sh.fa),
+                ],
+                onSelected: (id) => scope.data.setLauncherPrefs(
+                    prefs.copyWith(shape: AmosIconShape.fromId(id))),
+              ),
+              _SwitchTile(
+                icon: Icons.auto_awesome_outlined,
+                title: 'نوار پرکاربردترین‌ها',
+                subtitle: 'بر اساس استفادهٔ واقعی شما، روی صفحهٔ خانه و کشو',
+                value: prefs.showSuggestions,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(showSuggestions: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.sort_by_alpha,
+                title: 'دسته‌بندی هوشمند',
+                subtitle: 'گروه‌بندی برنامه‌ها به‌جای فهرست یکدست',
+                value: prefs.categorize,
+                onChanged: (v) =>
+                    scope.data.setLauncherPrefs(prefs.copyWith(categorize: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.drag_indicator,
+                title: 'فهرست الفبا',
+                subtitle: 'نوار کنار کشو برای پرش سریع',
+                value: prefs.showAlphabetIndex,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(showAlphabetIndex: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.swipe_up,
+                title: 'بالا کشیدن → کشوی برنامه‌ها',
+                subtitle: 'حرکت رو به بالا روی صفحهٔ خانه',
+                value: prefs.swipeUpOpensDrawer,
+                onChanged: (v) => scope.data
+                    .setLauncherPrefs(prefs.copyWith(swipeUpOpensDrawer: v)),
+              ),
+              _SwitchTile(
+                icon: Icons.notifications_active_outlined,
+                title: 'نشانگر اعلان روی آیکون',
+                subtitle: 'تعداد خوانده‌نشده‌ها، فقط از اعلان‌های داخل‌برنامه‌ای',
+                value: prefs.showBadges,
+                onChanged: (v) =>
+                    scope.data.setLauncherPrefs(prefs.copyWith(showBadges: v)),
               ),
             ],
           ),
@@ -812,6 +894,197 @@ class _StyleOption extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------ launcher controls
+
+/// A labelled slider row — the right control when the value is a quantity
+/// (columns, pixels) rather than a choice.
+class _SliderTile extends StatelessWidget {
+  const _SliderTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final String label;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: AmosColors.textSecondary),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(title, style: AmosType.body),
+              ),
+              Text(label,
+                  style: AmosType.caption
+                      .copyWith(color: AmosColors.primary)),
+            ],
+          ),
+          Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A switch row — for the booleans.
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AmosColors.textSecondary),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AmosType.body),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: AmosType.caption),
+                  ],
+                ],
+              ),
+            ),
+            Switch(
+              value: value,
+              onChanged: onChanged,
+              activeColor: AmosColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row that opens a small option list — for icon shape and anything else
+/// with a handful of named answers.
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final List<(String, String)> options;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (sheet) => Container(
+            decoration: BoxDecoration(
+              color: AmosColors.surface,
+              borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AmosRadius.xl)),
+              border:
+                  const Border(top: BorderSide(color: AmosGlass.edgeStrong)),
+            ),
+            padding: const EdgeInsets.fromLTRB(
+                AmosSpacing.lg, AmosSpacing.lg, AmosSpacing.lg, AmosSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title,
+                    style: AmosType.h2.copyWith(fontSize: 16)),
+                const SizedBox(height: 8),
+                for (final (id, label) in options)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AmosRadius.md),
+                    onTap: () => Navigator.pop(sheet, id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(label, style: AmosType.body),
+                          ),
+                          if (id == value)
+                            const Icon(Icons.check,
+                                size: 17, color: AmosColors.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (picked != null) onSelected(picked);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AmosColors.textSecondary),
+            const SizedBox(width: 11),
+            Expanded(child: Text(title, style: AmosType.body)),
+            Text(value,
+                style: AmosType.caption.copyWith(color: AmosColors.primary)),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_left,
+                size: 18, color: AmosColors.textMuted),
+          ],
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +11,8 @@ import '../data/repositories.dart';
 import '../data/sync_engine.dart';
 import '../core/auth_service.dart';
 import '../core/theme_style.dart';
+import '../core/launcher_prefs.dart';
+import '../core/installed_apps.dart';
 
 /// Holds every entity collection the UI renders and keeps them fresh after
 /// each mutation. All reads come from SQLite — never from the network — so
@@ -44,6 +48,13 @@ class DataStore extends ChangeNotifier {
   DateTime _visibleMonth = DateTime.now();
   DateTimeRangeLike? _financeRange;
   AmosThemeStyle _themeStyle = AmosThemeStyle.glassmorphism;
+  LauncherPrefs _launcherPrefs = const LauncherPrefs();
+  List<InstalledApp> installedApps = [];
+  bool appsSupported = false;
+
+  /// `packageName -> how many times it has been launched from AMIR OS`.
+  /// Drives the "most used" strip; never leaves the device.
+  final Map<String, int> launchCounts = {};
 
   String get taskFilterStatus => _taskFilterStatus;
   String get taskSearch => _taskSearch;
@@ -54,6 +65,27 @@ class DataStore extends ChangeNotifier {
   /// The active visual style. Read by `AmosStyleScope` on every rebuild, so
   /// changing it repaints the whole app.
   AmosThemeStyle get themeStyle => _themeStyle;
+
+  /// Launcher layout preferences (icon shape, grid, toggles).
+  LauncherPrefs get launcherPrefs => _launcherPrefs;
+
+  /// Apps ordered by launch count, most frequent first. Ties break on the
+  /// most recently launched, which needs [lastLaunched] to be populated.
+  List<InstalledApp> get suggestedApps {
+    if (installedApps.isEmpty) return const [];
+    final sorted = [...installedApps]
+      ..sort((a, b) {
+        final ca = launchCounts[a.packageName] ?? 0;
+        final cb = launchCounts[b.packageName] ?? 0;
+        if (ca != cb) return cb - ca;
+        return (lastLaunched[b.packageName] ?? 0) -
+            (lastLaunched[a.packageName] ?? 0);
+      });
+    return sorted.take(8).toList();
+  }
+
+  /// `packageName -> epoch millis` of the last launch.
+  final Map<String, int> lastLaunched = {};
 
   bool _disposed = false;
 
@@ -166,12 +198,83 @@ class DataStore extends ChangeNotifier {
   }
 
   /// Reloads everything the dashboard and lists depend on.
-  /// Reads style preferences once at graph construction.
+  /// Reads style and launcher preferences once at graph construction.
   void loadPreferences() {
     _themeStyle = AmosThemeStyle.fromId(repos.db.getSetting('theme_style'));
     // Mirror before the first frame so pure helpers see the right value.
     AmosStyleScope.current = _themeStyle;
+
+    try {
+      final raw = repos.db.getSetting('launcher_prefs');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, Object?>) {
+          _launcherPrefs = LauncherPrefs.fromJson(decoded);
+        }
+      }
+    } catch (_) {
+      _launcherPrefs = const LauncherPrefs();
+    }
+
+    try {
+      final raw = repos.db.getSetting('launch_counts');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, Object?>) {
+          launchCounts
+            ..clear()
+            ..addAll(decoded.map((k, v) => MapEntry(
+                k, v is num ? v.toInt() : int.tryParse('$v') ?? 0)));
+        }
+      }
+      final rawLast = repos.db.getSetting('launch_last');
+      if (rawLast != null && rawLast.isNotEmpty) {
+        final decoded = jsonDecode(rawLast);
+        if (decoded is Map<String, Object?>) {
+          lastLaunched
+            ..clear()
+            ..addAll(decoded.map((k, v) => MapEntry(
+                k, v is num ? v.toInt() : int.tryParse('$v') ?? 0)));
+        }
+      }
+    } catch (_) {
+      // A corrupt counter is not worth failing startup over.
+    }
   }
+
+  void setLauncherPrefs(LauncherPrefs prefs) {
+    _launcherPrefs = prefs;
+    repos.db.setSetting('launcher_prefs', jsonEncode(pkgToJson(prefs)));
+    notifyListeners();
+  }
+
+  /// Records a launch so the "most used" strip learns from real use.
+  void recordLaunch(String packageName) {
+    if (packageName.isEmpty) return;
+    launchCounts[packageName] = (launchCounts[packageName] ?? 0) + 1;
+    lastLaunched[packageName] = DateTime.now().millisecondsSinceEpoch;
+    repos.db.setSetting(
+        'launch_counts', jsonEncode(Map<String, Object?>.from(launchCounts)));
+    repos.db.setSetting(
+        'launch_last', jsonEncode(Map<String, Object?>.from(lastLaunched)));
+    notifyListeners();
+  }
+
+  /// Loads the installed-app list once; the drawer and the home screen both
+  /// read it so the icons are not decoded twice.
+  Future<void> loadInstalledApps() async {
+    if (!await AppDrawerController.isSupported) {
+      appsSupported = false;
+      installedApps = const [];
+      notifyListeners();
+      return;
+    }
+    appsSupported = true;
+    installedApps = await AppDrawerController.loadApps();
+    notifyListeners();
+  }
+
+  static Map<String, Object?> pkgToJson(LauncherPrefs p) => p.toJson();
 
   /// Switches the visual style and persists it.
   void setThemeStyle(AmosThemeStyle style) {

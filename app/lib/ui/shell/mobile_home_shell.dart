@@ -25,7 +25,7 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const _HomeTab(),
+      _HomeTab(onOpenDrawer: () => setState(() => _index = 1)),
       const AppDrawerTab(),
       const CompactShell(initialIndex: 0, embedded: true),
       const SettingsPage(),
@@ -82,7 +82,11 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
 
 /// The launcher home screen: clock, Jalali date, search bar, widgets.
 class _HomeTab extends StatefulWidget {
-  const _HomeTab();
+  const _HomeTab({this.onOpenDrawer});
+
+  /// Swipe-up on the home screen opens the drawer — the gesture every
+  /// launcher user already has in muscle memory.
+  final VoidCallback? onOpenDrawer;
 
   @override
   State<_HomeTab> createState() => _HomeTabState();
@@ -104,26 +108,50 @@ class _HomeTabState extends State<_HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final prefs = scope.data.launcherPrefs;
+
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ClockBlock(now: _now),
-                  const SizedBox(height: 18),
-                  const _HomeSearchBar(),
-                  const SizedBox(height: 18),
-                  const _HomeWidgets(),
-                ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.deferToChild,
+        onVerticalDragEnd: (d) {
+          if (!prefs.swipeUpOpensDrawer) return;
+          // A committed upward flick, not a scroll that happened to start here.
+          if ((d.primaryVelocity ?? 0) < -650) widget.onOpenDrawer?.call();
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ClockBlock(now: _now),
+                    const SizedBox(height: 18),
+                    const _HomeSearchBar(),
+                    if (prefs.showSuggestions &&
+                        scope.data.suggestedApps.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      SuggestedStrip(
+                        apps: scope.data.suggestedApps,
+                        prefs: prefs,
+                        onLaunch: (app) async {
+                          final ok =
+                              await AppDrawerController.launch(app.packageName);
+                          if (ok) scope.data.recordLaunch(app.packageName);
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    const _HomeWidgets(),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
