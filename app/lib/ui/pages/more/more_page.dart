@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
+import '../../../core/theme_style.dart';
 import '../../../state/app_scope.dart';
 import '../shell_helpers.dart';
 import '../../widgets/common.dart';
@@ -270,7 +271,7 @@ class ProjectsPage extends StatelessWidget {
     final projects = scope.data.projects;
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: Text('پروژه‌ها', style: AmosType.h3.copyWith(fontSize: 16)),
         actions: [
@@ -428,7 +429,7 @@ class _ContactShellState extends State<_ContactShell> {
     );
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: Text('مخاطبین',
             style: AmosType.h3.copyWith(fontSize: 16)),
@@ -564,7 +565,7 @@ class _FinanceReportsPage extends StatelessWidget {
         : ((thisMonth.income - thisMonth.expense) / thisMonth.income) * 100;
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: Text('گزارش‌های مالی',
             style: AmosType.h3.copyWith(fontSize: 16)),

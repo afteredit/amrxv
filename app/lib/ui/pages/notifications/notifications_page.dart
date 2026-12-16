@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
+import '../../../core/theme_style.dart';
 import '../../../state/app_scope.dart';
 import '../../widgets/common.dart';
 
@@ -16,7 +17,7 @@ class NotificationsPage extends StatelessWidget {
     final unread = scope.data.unreadNotifications;
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: Text('اعلان‌ها', style: AmosType.h3.copyWith(fontSize: 16)),
         actions: [

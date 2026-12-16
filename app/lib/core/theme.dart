@@ -13,38 +13,53 @@ import 'package:flutter/material.dart';
 ///
 /// Surfaces are smoky glass: translucent fills over the deep black canvas,
 /// hairline edges, and a faint cherry reflection on a few panels.
+/// NOVA / BLACKRIDGE palette.
+///
+/// The product's visual identity. Four values carry the whole system:
+///
+/// | role | hex | share |
+/// | --- | --- | --- |
+/// | AMOLED canvas | `#08090B` | ~70 % |
+/// | Surface | `#17191E` | ~20 % |
+/// | Typography | `#E7E8EC` | text |
+/// | Signature | `#C81032` | ~10 % — critical actions and states only |
 class AmosColors {
   AmosColors._();
 
   // ---------------------------------------------------------------- canvas
-  /// Jet Black — the 70 %, the page itself.
-  static const Color background = Color(0xFF0B0B0C);
+  /// AMOLED `#08090B` — true near-black so OLED panels switch pixels off.
+  /// The 70 %, the page itself.
+  static const Color background = Color(0xFF08090B);
 
-  /// Deep Graphite — cards.
-  static const Color surface = Color(0xFF18191C);
+  /// `#17191E` — cards. One visible step above the canvas so layers read
+  /// without needing a border to say so.
+  static const Color surface = Color(0xFF17191E);
 
-  /// Dark Titanium — raised panels, inputs, toolbars.
-  static const Color surfaceRaised = Color(0xFF25262A);
+  /// The next layer up: raised panels, inputs, toolbars.
+  static const Color surfaceRaised = Color(0xFF1F222A);
 
-  /// One step above Titanium, for hover / pressed feedback.
-  static const Color surfaceHover = Color(0xFF2E2F34);
+  /// One step above that, for hover / pressed feedback.
+  static const Color surfaceHover = Color(0xFF262A33);
 
-  /// Hairline separators — deliberately quiet.
-  static const Color border = Color(0xFF2A2B30);
-  static const Color borderStrong = Color(0xFF3C3D44);
+  /// Hairline separators — deliberately quiet, so whitespace does the work
+  /// of separating rather than a cage of lines.
+  static const Color border = Color(0xFF23262E);
+  static const Color borderStrong = Color(0xFF333742);
 
   // ------------------------------------------------------------- identity
-  /// Cherry Red — the 10 %. AMIR OS's signature.
-  static const Color primary = Color(0xFFC8102E);
+  /// `#C81032` — the signature. Reserved for primary actions, the current
+  /// selection, and genuine alerts. Never decoration.
+  static const Color primary = Color(0xFFC81032);
   static const Color primaryDark = Color(0xFFA50D26);
   static const Color primarySoft = Color(0xFF2B0F16);
 
-  /// A barely-there cherry wash for the glass sheen.
-  static const Color primarySheen = Color(0x14C8102E);
+  /// A barely-there signature wash for sheens.
+  static const Color primarySheen = Color(0x14C81032);
 
   // ----------------------------------------------------------------- text
-  /// Pure White — primary text.
-  static const Color textPrimary = Color(0xFFF5F5F5);
+  /// `#E7E8EC` — primary text. Slightly off-white so long reads on true
+  /// black do not glare.
+  static const Color textPrimary = Color(0xFFE7E8EC);
 
   /// Smoke Grey — the 20 %, secondary text and neutral elements.
   static const Color textSecondary = Color(0xFF8A8D93);
@@ -216,7 +231,11 @@ class AmosType {
 
   static const String fontFamily = 'Vazirmatn';
 
-  static const TextStyle display = TextStyle(
+  // Base scales. These stay const so they can be referenced at compile time;
+  // the public getters below hand out a *modified* copy that reflects the
+  // active AmosThemeStyle, which is what makes a style change the whole app's
+  // typography rather than just its borders.
+  static const TextStyle _display = TextStyle(
     fontFamily: fontFamily,
     fontSize: 32,
     fontWeight: FontWeight.w700,
@@ -225,7 +244,7 @@ class AmosType {
     letterSpacing: 0,
   );
 
-  static const TextStyle h1 = TextStyle(
+  static const TextStyle _h1 = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -233,7 +252,7 @@ class AmosType {
     color: AmosColors.textPrimary,
   );
 
-  static const TextStyle h2 = TextStyle(
+  static const TextStyle _h2 = TextStyle(
     fontFamily: fontFamily,
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -241,7 +260,7 @@ class AmosType {
     color: AmosColors.textPrimary,
   );
 
-  static const TextStyle h3 = TextStyle(
+  static const TextStyle _h3 = TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -249,7 +268,7 @@ class AmosType {
     color: AmosColors.textPrimary,
   );
 
-  static const TextStyle body = TextStyle(
+  static const TextStyle _body = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -257,7 +276,7 @@ class AmosType {
     color: AmosColors.textPrimary,
   );
 
-  static const TextStyle bodySmall = TextStyle(
+  static const TextStyle _bodySmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 12.5,
     fontWeight: FontWeight.w400,
@@ -265,7 +284,7 @@ class AmosType {
     color: AmosColors.textSecondary,
   );
 
-  static const TextStyle caption = TextStyle(
+  static const TextStyle _caption = TextStyle(
     fontFamily: fontFamily,
     fontSize: 11.5,
     fontWeight: FontWeight.w500,
@@ -274,7 +293,7 @@ class AmosType {
     letterSpacing: .2,
   );
 
-  static const TextStyle button = TextStyle(
+  static const TextStyle _button = TextStyle(
     fontFamily: fontFamily,
     fontSize: 13.5,
     fontWeight: FontWeight.w600,
@@ -282,7 +301,7 @@ class AmosType {
     color: AmosColors.textOnPrimary,
   );
 
-  static const TextStyle numberLarge = TextStyle(
+  static const TextStyle _numberLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
     fontWeight: FontWeight.w700,
@@ -290,4 +309,46 @@ class AmosType {
     color: AmosColors.textPrimary,
     fontFeatures: [FontFeature.tabularFigures()],
   );
+
+  // One memo per active style — a build reads these dozens of times and
+  // copyWith is not free.
+  static AmosThemeStyle? _memoStyle;
+  static final Map<String, TextStyle> _memo = <String, TextStyle>{};
+
+  static TextStyle get display => _mod('display', _display);
+  static TextStyle get h1 => _mod('h1', _h1);
+  static TextStyle get h2 => _mod('h2', _h2);
+  static TextStyle get h3 => _mod('h3', _h3);
+  static TextStyle get body => _mod('body', _body);
+  static TextStyle get bodySmall => _mod('bodySmall', _bodySmall);
+  static TextStyle get caption => _mod('caption', _caption);
+  static TextStyle get button => _mod('button', _button);
+  static TextStyle get numberLarge => _mod('numberLarge', _numberLarge);
+
+  static TextStyle _mod(String key, TextStyle base) {
+    final style = AmosStyleScope.current;
+    if (!identical(_memoStyle, style)) {
+      _memoStyle = style;
+      _memo.clear();
+    }
+    final hit = _memo[key];
+    if (hit != null) return hit;
+
+    final t = tokensFor(style);
+    final out = base.copyWith(
+      fontSize:
+          base.fontSize == null ? null : base.fontSize! * t.fontScale,
+      fontWeight: _shiftWeight(base.fontWeight, t.weightDelta),
+      letterSpacing: (base.letterSpacing ?? 0) + t.letterSpacing,
+    );
+    _memo[key] = out;
+    return out;
+  }
+
+  /// `delta` is expressed in hundreds of weight, so `+200` takes w400 to w600.
+  static FontWeight _shiftWeight(FontWeight? w, int delta) {
+    if (delta == 0) return w ?? FontWeight.w400;
+    final i = (w ?? FontWeight.w400).index + (delta ~/ 100);
+    return FontWeight.values[i.clamp(0, 8).toInt()];
+  }
 }

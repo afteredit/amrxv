@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/theme_style.dart';
 import '../widgets/common.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
-import '../pages/more/more_page.dart';
 import '../pages/settings/settings_page.dart';
 import '../pages/shell_helpers.dart';
 import 'desktop_shell.dart' show kNavItems, NavItem;
@@ -30,23 +30,12 @@ class CompactShell extends StatefulWidget {
 class _CompactShellState extends State<CompactShell> {
   late int _index = widget.initialIndex;
 
-  static const _primary = ['dashboard', 'life', 'calendar', 'finance', 'more'];
+  /// The five NOVA destinations, in order.
+  static const _primary = ['home', 'plan', 'work', 'stats', 'more'];
 
   List<NavItem> get _items {
     final byId = {for (final n in kNavItems) n.id: n};
-    return [
-      byId['dashboard']!,
-      byId['life']!,
-      byId['calendar']!,
-      byId['finance']!,
-      NavItem(
-        id: 'more',
-        fa: 'بیشتر',
-        en: 'More',
-        icon: Icons.grid_view_outlined,
-        builder: (_) => const MorePage(),
-      ),
-    ];
+    return [for (final id in _primary) byId[id] ?? kNavItems.first];
   }
 
   @override
@@ -56,7 +45,7 @@ class _CompactShellState extends State<CompactShell> {
     final current = items[_index];
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: widget.embedded
             ? Text(current.fa, style: AmosType.h3.copyWith(fontSize: 15))
@@ -117,8 +106,8 @@ class _CompactShellState extends State<CompactShell> {
       bottomNavigationBar: widget.embedded
           ? null
           : GlassPanel(
-              radius: 0,
-              color: const Color(0xE618191C),
+            radius: AmosStyleScope.tokens.navRadius,
+              color: AmosStyleScope.tokens.navFill,
               border: const Border(top: BorderSide(color: AmosGlass.edge)),
               child: SafeArea(
                 child: SizedBox(

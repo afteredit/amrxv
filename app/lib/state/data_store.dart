@@ -47,7 +47,7 @@ class DataStore extends ChangeNotifier {
   String? _taskProjectId;
   DateTime _visibleMonth = DateTime.now();
   DateTimeRangeLike? _financeRange;
-  AmosThemeStyle _themeStyle = AmosThemeStyle.glassmorphism;
+  AmosThemeStyle _themeStyle = AmosThemeStyle.neumorphism;
   LauncherPrefs _launcherPrefs = const LauncherPrefs();
   List<InstalledApp> installedApps = [];
   bool appsSupported = false;
