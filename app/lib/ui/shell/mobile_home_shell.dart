@@ -4,12 +4,13 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/theme_style.dart';
 import '../../state/app_scope.dart';
-import '../pages/dashboard/dashboard_page.dart';
-import '../pages/settings/settings_page.dart';
+import '../pages/assistant/assistant_page.dart';
+import '../pages/editors.dart';
+import '../pages/hub/hubs.dart';
+import '../pages/search/global_search_page.dart';
 import '../pages/shell_helpers.dart';
 import '../widgets/common.dart';
 import 'app_drawer.dart';
-import 'compact_shell.dart';
 
 /// Android-only root: launcher home + app drawer + command center, with a
 /// bottom navigation bar as required by the spec.
@@ -23,19 +24,81 @@ class AndroidHomeShell extends StatefulWidget {
 class _AndroidHomeShellState extends State<AndroidHomeShell> {
   int _index = 0;
 
+  /// Opens the real installed-app drawer. It is a route rather than a tab:
+  /// NOVA's primary bar has exactly five destinations and the drawer is a
+  /// launcher surface that belongs on top of them, not beside them.
+  void _openDrawer() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: AmosStyleScope.tokens.scaffold,
+          body: const AppDrawerTab(),
+        ),
+      ),
+    );
+  }
+
+  void _openSearch() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const GlobalSearchPage()),
+    );
+  }
+
+  void _openAssistant() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeTab(onOpenDrawer: () => setState(() => _index = 1)),
-      const AppDrawerTab(),
-      const CompactShell(initialIndex: 0, embedded: true),
-      const SettingsPage(),
+      _HomeTab(onOpenDrawer: _openDrawer),
+      const LifePlannerHub(),
+      const BusinessHub(),
+      const StatsHub(),
+      const MoreHub(),
     ];
     return Scaffold(
       backgroundColor: AmosStyleScope.tokens.scaffold,
-      body: IndexedStack(index: _index, children: pages),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Global actions. Search and the assistant must be reachable from
+          // every tab, so they sit above the page rather than inside one —
+          // except on Home, which already carries a full-width search field.
+          if (_index != 0)
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Row(
+                  children: [
+                    Text(
+                      pages[_index] is MoreHub ? 'بیشتر' : _tabLabel(_index),
+                      style: AmosType.h3.copyWith(fontSize: 15),
+                    ),
+                    const Spacer(),
+                    _GlobalAction(
+                      icon: Icons.search,
+                      tooltip: 'جست‌وجوی سراسری',
+                      onTap: _openSearch,
+                    ),
+                    const SizedBox(width: 6),
+                    _GlobalAction(
+                      icon: Icons.auto_awesome_outlined,
+                      tooltip: 'دستیار',
+                      onTap: _openAssistant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(child: IndexedStack(index: _index, children: pages)),
+        ],
+      ),
       bottomNavigationBar: GlassPanel(
-            radius: AmosStyleScope.tokens.navRadius,
+        radius: AmosStyleScope.tokens.navRadius,
         color: AmosStyleScope.tokens.navFill,
         border: const Border(top: BorderSide(color: AmosGlass.edge)),
         child: SafeArea(
@@ -44,9 +107,10 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
             child: Row(
               children: [
                 _tab(0, Icons.home_outlined, 'خانه'),
-                _tab(1, Icons.apps_outlined, 'برنامه‌ها'),
-                _tab(2, Icons.dashboard_outlined, 'مرکز فرمان'),
-                _tab(3, Icons.settings_outlined, 'تنظیمات'),
+                _tab(1, Icons.calendar_today_outlined, 'برنامه'),
+                _tab(2, Icons.workspaces_outlined, 'فضای کار'),
+                _tab(3, Icons.insights_outlined, 'آمار'),
+                _tab(4, Icons.grid_view_outlined, 'بیشتر'),
               ],
             ),
           ),
@@ -54,6 +118,13 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
       ),
     );
   }
+
+  static String _tabLabel(int i) => switch (i) {
+        1 => 'برنامه',
+        2 => 'فضای کار',
+        3 => 'آمار',
+        _ => 'خانه',
+      };
 
   Widget _tab(int i, IconData icon, String label) {
     final selected = i == _index;
@@ -359,11 +430,9 @@ class _QuickActions extends StatelessWidget {
                 child: _QuickButton(
                   icon: Icons.add_task,
                   label: 'کار جدید',
-                  onTap: () => Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CompactShell(initialIndex: 1),
-                    ),
-                  ),
+                  // Straight to the editor: a quick action should not make
+                  // the user navigate a tab to reach the thing they asked for.
+                  onTap: () => openTaskEditor(context),
                 ),
               ),
               const SizedBox(width: 8),
@@ -371,11 +440,7 @@ class _QuickActions extends StatelessWidget {
                 child: _QuickButton(
                   icon: Icons.event_note_outlined,
                   label: 'رویداد',
-                  onTap: () => Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CompactShell(initialIndex: 2),
-                    ),
-                  ),
+                  onTap: () => openEventEditor(context),
                 ),
               ),
               const SizedBox(width: 8),
@@ -423,6 +488,43 @@ class _QuickButton extends StatelessWidget {
             const SizedBox(height: 6),
             Text(label, style: AmosType.caption.copyWith(fontSize: 10.5)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round icon button in the global action row. Deliberately quiet —
+/// these are utilities, not destinations, so they never take the signature
+/// red unless pressed.
+class _GlobalAction extends StatelessWidget {
+  const _GlobalAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AmosColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: AmosColors.border),
+          ),
+          child: Icon(icon, size: 17, color: AmosColors.textSecondary),
         ),
       ),
     );

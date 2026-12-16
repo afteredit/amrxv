@@ -4,16 +4,8 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
-import '../pages/calendar/calendar_page.dart';
-import '../pages/finance/finance_page.dart';
-import '../pages/knowledge/notes_page.dart';
 import '../pages/assistant/assistant_page.dart';
-import '../pages/goals/goals_page.dart';
-import '../pages/health/health_page.dart';
-import '../pages/more/more_page.dart';
-import '../pages/planner/planner_page.dart';
-import '../pages/reports/reports_page.dart';
-import '../pages/settings/settings_page.dart';
+import '../pages/hub/hubs.dart';
 import '../pages/shell_helpers.dart';
 import '../widgets/common.dart';
 import 'compact_shell.dart';
@@ -39,84 +31,48 @@ class NavItem {
   final int phase;
 }
 
+/// NOVA's five primary destinations.
+///
+/// The previous build exposed eleven sections at all times. NOVA collapses
+/// them into five: each domain that naturally belongs together shares a tab
+/// and is presented inside it as a segmented row. Nothing is removed — it is
+/// grouped, so the primary bar stays readable and the four things a person
+/// opens every day are always one tap away.
 final List<NavItem> kNavItems = [
   NavItem(
-    id: 'dashboard',
-    fa: 'داشبورد',
-    en: 'Dashboard',
-    icon: Icons.dashboard_outlined,
+    id: 'home',
+    fa: 'خانه',
+    en: 'Home',
+    icon: Icons.home_outlined,
     builder: (_) => const DashboardPage(),
   ),
   NavItem(
-    id: 'life',
-    fa: 'زندگی روزانه',
-    en: 'Daily Life',
-    icon: Icons.today_outlined,
-    builder: (_) => const PlannerPage(),
+    id: 'plan',
+    fa: 'برنامه',
+    en: 'Plan',
+    icon: Icons.calendar_today_outlined,
+    builder: (_) => const LifePlannerHub(),
   ),
   NavItem(
-    id: 'calendar',
-    fa: 'تقویم',
-    en: 'Calendar',
-    icon: Icons.calendar_month_outlined,
-    builder: (_) => const CalendarPage(),
-  ),
-  NavItem(
-    id: 'business',
-    fa: 'کسب‌وکار',
-    en: 'Business',
+    id: 'work',
+    fa: 'فضای کار',
+    en: 'Workspace',
     icon: Icons.workspaces_outlined,
-    builder: (_) =>
-        const DashboardPage(initialMode: DashboardMode.analytics),
+    builder: (_) => const BusinessHub(),
   ),
   NavItem(
-    id: 'finance',
-    fa: 'مالی',
-    en: 'Finance',
-    icon: Icons.account_balance_wallet_outlined,
-    builder: (_) => const FinancePage(),
-  ),
-  NavItem(
-    id: 'goals',
-    fa: 'اهداف',
-    en: 'Goals',
-    icon: Icons.flag_outlined,
-    builder: (_) => const GoalsPage(),
-  ),
-  NavItem(
-    id: 'health',
-    fa: 'سلامت و سبک زندگی',
-    en: 'Health & Lifestyle',
-    icon: Icons.favorite_outline,
-    builder: (_) => const HealthPage(),
-  ),
-  NavItem(
-    id: 'knowledge',
-    fa: 'دانش',
-    en: 'Knowledge',
-    icon: Icons.menu_book_outlined,
-    builder: (_) => const NotesPage(),
-  ),
-  NavItem(
-    id: 'reports',
-    fa: 'گزارش‌ها',
-    en: 'Reports',
+    id: 'stats',
+    fa: 'آمار',
+    en: 'Stats',
     icon: Icons.insights_outlined,
-    builder: (_) => const ReportsPage(),
+    builder: (_) => const StatsHub(),
   ),
   NavItem(
-    id: 'ai',
-    fa: 'دستیار هوشمند',
-    en: 'AI Assistant',
-    icon: Icons.auto_awesome_outlined,
-    builder: (_) => const AssistantPage(),
-  ),
-  NavItem(
-    id: 'settings',
-    fa: 'تنظیمات',
-    en: 'Settings',
-    icon: Icons.settings_outlined,
-    builder: (_) => const SettingsPage(),
+    id: 'more',
+    fa: 'بیشتر',
+    en: 'More',
+    icon: Icons.grid_view_outlined,
+    builder: (_) => const MoreHub(),
   ),
 ];
 
@@ -130,7 +86,7 @@ class DesktopShell extends StatefulWidget {
 }
 
 class _DesktopShellState extends State<DesktopShell> {
-  String _current = 'dashboard';
+  String _current = 'home';
 
   void _go(String id) => setState(() => _current = id);
 
@@ -350,6 +306,13 @@ class _TopBar extends StatelessWidget {
             tooltip: 'جستجوی سراسری',
             onPressed: () => openGlobalSearch(context),
             icon: const Icon(Icons.search, size: 19),
+          ),
+          IconButton(
+            tooltip: 'دستیار',
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
+            ),
+            icon: const Icon(Icons.auto_awesome_outlined, size: 19),
           ),
           IconButton(
             tooltip: 'اعلان‌ها',

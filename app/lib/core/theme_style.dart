@@ -84,7 +84,7 @@ class AmosStyleTokens {
     this.sheen = false,
     this.gutter = AmosSpacing.lg,
     this.flat = false,
-    this.scaffold = const Color(0xFF0B0B0C),
+    this.scaffold = const Color(0xFF08090B),
     this.weightDelta = 0,
     this.fontScale = 1,
     this.letterSpacing = 0,
@@ -99,7 +99,7 @@ class AmosStyleTokens {
     this.dialogRadius = 22,
     this.dividerColor = const Color(0x14FFFFFF),
     this.navRadius = 24,
-    this.navFill = const Color(0xE618191C),
+    this.navFill = const Color(0xE617191E),
   });
 
   final double radiusSm;
@@ -275,7 +275,7 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(7, 7)),
           BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 16, offset: Offset(-7, -7)),
         ],
-                fill: Color(0xFF17181B),
+                fill: Color(0xFF08090B),
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
@@ -284,7 +284,7 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         ),
         gutter: 16,
 
-        scaffold: Color(0xFF17181B),
+        scaffold: Color(0xFF08090B),
         letterSpacing: 0.1,
         buttonRadius: 20,
         buttonFill: Color(0xFF17181B),

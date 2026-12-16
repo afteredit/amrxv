@@ -6,7 +6,6 @@ import '../../core/theme_style.dart';
 import '../widgets/common.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
-import '../pages/more/more_page.dart';
 import '../pages/settings/settings_page.dart';
 import '../pages/shell_helpers.dart';
 import 'desktop_shell.dart' show kNavItems, NavItem;
@@ -31,23 +30,12 @@ class CompactShell extends StatefulWidget {
 class _CompactShellState extends State<CompactShell> {
   late int _index = widget.initialIndex;
 
-  static const _primary = ['dashboard', 'life', 'calendar', 'finance', 'more'];
+  /// The five NOVA destinations, in order.
+  static const _primary = ['home', 'plan', 'work', 'stats', 'more'];
 
   List<NavItem> get _items {
     final byId = {for (final n in kNavItems) n.id: n};
-    return [
-      byId['dashboard']!,
-      byId['life']!,
-      byId['calendar']!,
-      byId['finance']!,
-      NavItem(
-        id: 'more',
-        fa: 'بیشتر',
-        en: 'More',
-        icon: Icons.grid_view_outlined,
-        builder: (_) => const MorePage(),
-      ),
-    ];
+    return [for (final id in _primary) byId[id] ?? kNavItems.first];
   }
 
   @override

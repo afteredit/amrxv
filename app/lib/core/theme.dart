@@ -13,38 +13,53 @@ import 'package:flutter/material.dart';
 ///
 /// Surfaces are smoky glass: translucent fills over the deep black canvas,
 /// hairline edges, and a faint cherry reflection on a few panels.
+/// NOVA / BLACKRIDGE palette.
+///
+/// The product's visual identity. Four values carry the whole system:
+///
+/// | role | hex | share |
+/// | --- | --- | --- |
+/// | AMOLED canvas | `#08090B` | ~70 % |
+/// | Surface | `#17191E` | ~20 % |
+/// | Typography | `#E7E8EC` | text |
+/// | Signature | `#C81032` | ~10 % — critical actions and states only |
 class AmosColors {
   AmosColors._();
 
   // ---------------------------------------------------------------- canvas
-  /// Jet Black — the 70 %, the page itself.
-  static const Color background = Color(0xFF0B0B0C);
+  /// AMOLED `#08090B` — true near-black so OLED panels switch pixels off.
+  /// The 70 %, the page itself.
+  static const Color background = Color(0xFF08090B);
 
-  /// Deep Graphite — cards.
-  static const Color surface = Color(0xFF18191C);
+  /// `#17191E` — cards. One visible step above the canvas so layers read
+  /// without needing a border to say so.
+  static const Color surface = Color(0xFF17191E);
 
-  /// Dark Titanium — raised panels, inputs, toolbars.
-  static const Color surfaceRaised = Color(0xFF25262A);
+  /// The next layer up: raised panels, inputs, toolbars.
+  static const Color surfaceRaised = Color(0xFF1F222A);
 
-  /// One step above Titanium, for hover / pressed feedback.
-  static const Color surfaceHover = Color(0xFF2E2F34);
+  /// One step above that, for hover / pressed feedback.
+  static const Color surfaceHover = Color(0xFF262A33);
 
-  /// Hairline separators — deliberately quiet.
-  static const Color border = Color(0xFF2A2B30);
-  static const Color borderStrong = Color(0xFF3C3D44);
+  /// Hairline separators — deliberately quiet, so whitespace does the work
+  /// of separating rather than a cage of lines.
+  static const Color border = Color(0xFF23262E);
+  static const Color borderStrong = Color(0xFF333742);
 
   // ------------------------------------------------------------- identity
-  /// Cherry Red — the 10 %. AMIR OS's signature.
-  static const Color primary = Color(0xFFC8102E);
+  /// `#C81032` — the signature. Reserved for primary actions, the current
+  /// selection, and genuine alerts. Never decoration.
+  static const Color primary = Color(0xFFC81032);
   static const Color primaryDark = Color(0xFFA50D26);
   static const Color primarySoft = Color(0xFF2B0F16);
 
-  /// A barely-there cherry wash for the glass sheen.
-  static const Color primarySheen = Color(0x14C8102E);
+  /// A barely-there signature wash for sheens.
+  static const Color primarySheen = Color(0x14C81032);
 
   // ----------------------------------------------------------------- text
-  /// Pure White — primary text.
-  static const Color textPrimary = Color(0xFFF5F5F5);
+  /// `#E7E8EC` — primary text. Slightly off-white so long reads on true
+  /// black do not glare.
+  static const Color textPrimary = Color(0xFFE7E8EC);
 
   /// Smoke Grey — the 20 %, secondary text and neutral elements.
   static const Color textSecondary = Color(0xFF8A8D93);
