@@ -79,12 +79,16 @@ class PageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The style owns the page gutter: Brutalism packs to 12, Liquid Glass
+    // breathes at 20. This is what makes a style change the *rhythm* of the
+    // app and not only its surfaces.
+    final g = AmosStyleScope.tokens.gutter;
     return SingleChildScrollView(
       padding: padding ??
-          const EdgeInsets.fromLTRB(
-            AmosSpacing.lg,
+          EdgeInsets.fromLTRB(
+            g,
             AmosSpacing.sm,
-            AmosSpacing.lg,
+            g,
             AmosSpacing.xxl,
           ),
       child: child,
