@@ -77,7 +77,6 @@ class AmosStyleTokens {
     required this.borderWidth,
     required this.border,
     required this.shadow,
-    required this.inset,
     required this.fill,
     this.gradient,
     this.blurSigma = 0,
@@ -100,9 +99,6 @@ class AmosStyleTokens {
 
   /// Outer shadows — depth.
   final List<BoxShadow> shadow;
-
-  /// Inner shadows — the "moulded" look used by clay and neu.
-  final List<BoxShadow> inset;
 
   /// Surface fill.
   final Color fill;
@@ -155,7 +151,7 @@ class AmosStyleTokens {
       gradient: gradient,
       borderRadius: r,
       border: borderWidth > 0 ? border : null,
-      boxShadow: [...shadows, ...inset],
+      boxShadow: shadows,
     );
   }
 }
@@ -181,14 +177,7 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           BoxShadow(color: Color(0x8A000000), blurRadius: 16, offset: Offset(0, 8)),
           BoxShadow(color: Color(0x2EFFFFFF), blurRadius: 1, offset: Offset(0, 1)),
         ],
-        inset: [
-          BoxShadow(
-              color: Color(0x1FFFFFFF),
-              blurRadius: 1,
-              offset: Offset(0, 1),
-              inset: true),
-        ],
-        fill: Color(0xFF1B1C20),
+                fill: Color(0xFF1B1C20),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -219,14 +208,13 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(7, 7)),
           BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 16, offset: Offset(-7, -7)),
         ],
-        inset: [
-          BoxShadow(
-              color: Color(0x14FFFFFF),
-              blurRadius: 6,
-              offset: Offset(-3, -3),
-              inset: true),
-        ],
-        fill: Color(0xFF17181B),
+                fill: Color(0xFF17181B),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0x12FFFFFF), Color(0x00000000), Color(0x1A000000)],
+          stops: [0.0, 0.5, 1.0],
+        ),
         gutter: 16,
       );
 
@@ -248,7 +236,6 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         shadow: [
           BoxShadow(color: Color(0x4D000000), blurRadius: 24, offset: Offset(0, 10)),
         ],
-        inset: [],
         fill: Color(0x0BFFFFFF),
         blurSigma: 16,
         gutter: 16,
@@ -267,19 +254,13 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         shadow: [
           BoxShadow(color: Color(0x4D000000), blurRadius: 14, offset: Offset(0, 8)),
         ],
-        inset: [
-          BoxShadow(
-              color: Color(0x26FFFFFF),
-              blurRadius: 5,
-              offset: Offset(-4, -4),
-              inset: true),
-          BoxShadow(
-              color: Color(0x59000000),
-              blurRadius: 6,
-              offset: Offset(4, 4),
-              inset: true),
-        ],
-        fill: Color(0xFF22242B),
+                fill: Color(0xFF22242B),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0x1FFFFFFF), Color(0x00000000), Color(0x2E000000)],
+          stops: [0.0, 0.4, 1.0],
+        ),
         gutter: 18,
       );
 
@@ -297,7 +278,6 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         shadow: [
           BoxShadow(color: Color(0xFF000000), blurRadius: 0, offset: Offset(7, 7)),
         ],
-        inset: [],
         fill: Color(0xFF141518),
         gutter: 12,
         flat: true,
@@ -320,7 +300,6 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         shadow: [
           BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
         ],
-        inset: [],
         fill: Color(0x05FFFFFF),
         gutter: 16,
         flat: true,
@@ -341,11 +320,10 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           BoxShadow(color: Color(0x66C8102E), blurRadius: 22, offset: Offset(0, 10)),
           BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 16)),
         ],
-        inset: [],
         fill: Color(0xFF1B1620),
         gradient: LinearGradient(
-          begin: Alignment.topStart,
-          end: Alignment.bottomEnd,
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
           colors: [Color(0x2E2E0C4C), Color(0x0A0A0A12)],
         ),
         sheen: true,
@@ -370,14 +348,7 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         shadow: [
           BoxShadow(color: Color(0x66000000), blurRadius: 32, offset: Offset(0, 16)),
         ],
-        inset: [
-          BoxShadow(
-              color: Color(0x33FFFFFF),
-              blurRadius: 1,
-              offset: Offset(0, 1),
-              inset: true),
-        ],
-        fill: Color(0x1AFFFFFF),
+                fill: Color(0x1AFFFFFF),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -406,7 +377,6 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           bottom: BorderSide(color: Color(0x14FFFFFF), width: 1),
         ),
         shadow: [],
-        inset: [],
         fill: Color(0x0AFFFFFF),
         gutter: 12,
         flat: true,
@@ -431,7 +401,6 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           BoxShadow(color: Color(0x73000000), blurRadius: 34, offset: Offset(0, 20)),
           BoxShadow(color: Color(0x29000000), blurRadius: 8, offset: Offset(0, 3)),
         ],
-        inset: [],
         fill: Color(0x10FFFFFF),
         blurSigma: 10,
         gutter: 20,
