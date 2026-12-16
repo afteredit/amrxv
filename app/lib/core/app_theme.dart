@@ -11,7 +11,7 @@ import 'theme_style.dart';
 /// the page background, every text weight and size, buttons, inputs, dialogs,
 /// sheets and dividers all come from the same `AmosStyleTokens` recipe, so
 /// switching style moves the whole interface at once.
-ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) {
+ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.neumorphism]) {
   final t = tokensFor(style);
 
   final base = ThemeData(

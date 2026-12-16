@@ -64,7 +64,7 @@ enum AmosThemeStyle {
   /// The persisted key in the `settings` table.
   static AmosThemeStyle fromId(String? id) =>
       AmosThemeStyle.values.firstWhere((s) => s.name == id,
-          orElse: () => AmosThemeStyle.glassmorphism);
+          orElse: () => AmosThemeStyle.neumorphism);
 }
 
 /// Everything that differs between the ten styles, resolved once per draw.
@@ -603,7 +603,7 @@ class AmosStyleScope extends InheritedWidget {
   final AmosThemeStyle style;
 
   /// Last value handed to a scope. Defaults to the BLACKRIDGE default.
-  static AmosThemeStyle current = AmosThemeStyle.glassmorphism;
+  static AmosThemeStyle current = AmosThemeStyle.neumorphism;
 
   /// Cached tokens for [current]; cheap enough to recompute, but this keeps
   /// hot paths from allocating.

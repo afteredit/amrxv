@@ -181,7 +181,7 @@ class _RootShellState extends State<_RootShell> {
 }
 
 /// Re-exported so `main.dart` and tests can build the same theme.
-ThemeData amosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) =>
+ThemeData amosTheme([AmosThemeStyle style = AmosThemeStyle.neumorphism]) =>
     buildAmosTheme(style);
 
 /// AMIR OS brand colors (re-export for convenience).
