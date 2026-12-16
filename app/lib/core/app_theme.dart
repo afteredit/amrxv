@@ -37,7 +37,7 @@ ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) 
       onSurface: AmosColors.textPrimary,
       onError: Colors.white,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AmosColors.surface,
       foregroundColor: AmosColors.textPrimary,
       elevation: 0,
@@ -88,28 +88,26 @@ ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) 
     // Interaction feedback stays quiet: a short Cherry Red wash on hover and
     // press, never a colour change. Selection is the same red, always.
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ButtonStyle(
-        backgroundColor: MaterialStatePropertyAll<Color?>(
-            t.buttonGradient == null ? t.buttonFill : Colors.transparent),
-        foregroundColor:
-            const MaterialStatePropertyAll<Color?>(AmosColors.textOnPrimary),
-        disabledBackgroundColor:
-            const MaterialStatePropertyAll<Color?>(AmosColors.surfaceRaised),
-        disabledForegroundColor:
-            const MaterialStatePropertyAll<Color?>(AmosColors.textMuted),
+      style: ElevatedButton.styleFrom(
+        backgroundColor:
+            t.buttonGradient == null ? t.buttonFill : Colors.transparent,
+        foregroundColor: AmosColors.textOnPrimary,
+        disabledBackgroundColor: AmosColors.surfaceRaised,
+        disabledForegroundColor: AmosColors.textMuted,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.buttonRadius),
+        ),
+        textStyle: AmosType.button,
+      ).copyWith(
         elevation: MaterialStatePropertyAll<double>(
             t.buttonShadow.isEmpty ? 0 : 4),
-        shadowColor: MaterialStatePropertyAll<Color?>(
-            t.buttonShadow.isEmpty ? Colors.transparent : t.buttonShadow.first.color),
-        padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
-        shape: MaterialStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(t.buttonRadius),
-          ),
-        ),
-        textStyle: MaterialStatePropertyAll<TextStyle>(AmosType.button),
-        overlayColor: MaterialStateProperty.resolveWith((states) {
+        shadowColor: MaterialStatePropertyAll<Color>(
+            t.buttonShadow.isEmpty
+                ? Colors.transparent
+                : t.buttonShadow.first.color),
+        overlayColor: MaterialStateProperty.resolveWith<Color?>((states) {
           if (states.contains(MaterialState.pressed)) {
             return Colors.white.withOpacity(.22);
           }
@@ -119,7 +117,8 @@ ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) 
           return null;
         }),
       ),
-    ),    outlinedButtonTheme: OutlinedButtonThemeData(
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         foregroundColor:
             const MaterialStatePropertyAll<Color?>(AmosColors.textPrimary),

@@ -446,7 +446,8 @@ class AmosButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(t.buttonRadius),
             ),
             textStyle: AmosType.button,
-            overlayColor: MaterialStateProperty.resolveWith((states) {
+          ).copyWith(
+            overlayColor: MaterialStateProperty.resolveWith<Color?>((states) {
               if (states.contains(MaterialState.pressed)) {
                 return Colors.white.withOpacity(.22);
               }
