@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/repositories.dart';
 import '../data/sync_engine.dart';
 import '../core/auth_service.dart';
+import '../core/theme_style.dart';
 
 /// Holds every entity collection the UI renders and keeps them fresh after
 /// each mutation. All reads come from SQLite — never from the network — so
@@ -42,12 +43,17 @@ class DataStore extends ChangeNotifier {
   String? _taskProjectId;
   DateTime _visibleMonth = DateTime.now();
   DateTimeRangeLike? _financeRange;
+  AmosThemeStyle _themeStyle = AmosThemeStyle.glassmorphism;
 
   String get taskFilterStatus => _taskFilterStatus;
   String get taskSearch => _taskSearch;
   String? get taskProjectId => _taskProjectId;
   DateTime get visibleMonth => _visibleMonth;
   DateTimeRangeLike? get financeRange => _financeRange;
+
+  /// The active visual style. Read by `AmosStyleScope` on every rebuild, so
+  /// changing it repaints the whole app.
+  AmosThemeStyle get themeStyle => _themeStyle;
 
   bool _disposed = false;
 
@@ -160,6 +166,22 @@ class DataStore extends ChangeNotifier {
   }
 
   /// Reloads everything the dashboard and lists depend on.
+  /// Reads style preferences once at graph construction.
+  void loadPreferences() {
+    _themeStyle = AmosThemeStyle.fromId(repos.db.getSetting('theme_style'));
+    // Mirror before the first frame so pure helpers see the right value.
+    AmosStyleScope.current = _themeStyle;
+  }
+
+  /// Switches the visual style and persists it.
+  void setThemeStyle(AmosThemeStyle style) {
+    if (style == _themeStyle) return;
+    _themeStyle = style;
+    repos.db.setSetting('theme_style', style.name);
+    AmosStyleScope.current = style;
+    notifyListeners();
+  }
+
   void reloadAll() {
     reloadTasks();
     reloadProjects();

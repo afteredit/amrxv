@@ -1,3 +1,4 @@
+import 'theme_style.dart';
 import 'package:flutter/material.dart';
 
 /// AMIR OS design tokens — the single source of truth for the visual identity.
@@ -95,6 +96,20 @@ class AmosGlass {
   /// A slightly more present edge for focused surfaces.
   static const Color edgeStrong = Color(0x24FFFFFF);
 
+  /// The lit top edge — brighter than the sides so a panel reads as a physical
+  /// surface catching light rather than a boxed-in rectangle.
+  static const Color edgeTop = Color(0x2EFFFFFF);
+  static const Color edgeSide = Color(0x12FFFFFF);
+  static const Color edgeBottom = Color(0x0AFFFFFF);
+
+  /// A modern outline: bright across the top, quiet down the sides.
+  static const Border litEdge = Border(
+    top: BorderSide(color: edgeTop, width: 1),
+    left: BorderSide(color: edgeSide, width: 1),
+    right: BorderSide(color: edgeSide, width: 1),
+    bottom: BorderSide(color: edgeBottom, width: 1),
+  );
+
   /// Cherry reflection — used sparingly on a handful of panels.
   static const Color sheen = Color(0x14C8102E);
 
@@ -104,7 +119,11 @@ class AmosGlass {
   /// Corner radius applied to glass panels by default.
   static const double radius = AmosRadius.lg;
 
-  /// The standard panel decoration: smoked glass + hairline edge.
+  /// The standard panel decoration for the **active** [AmosThemeStyle].
+  ///
+  /// Everything that differs between the ten styles — fill, outline, depth,
+  /// corner radius — comes from `AmosStyleScope.tokens`, so a single call
+  /// site follows the user's selection with no changes here.
   ///
   /// [sheen] adds a diagonal cherry wash from the top-start corner — the
   /// "red reflection" — kept under ~8 % so it reads as light, not as colour.
@@ -114,20 +133,48 @@ class AmosGlass {
     bool strong = false,
     Color? borderColor,
   }) {
+    final t = AmosStyleScope.tokens;
+
+    // A tinted fill beats a plain one: it keeps the surface legible whatever
+    // sits behind it, which is the 2026 consensus on glass over content.
+    // `strong` lifts the fill a few points toward white so inputs and active
+    // rows sit visibly forward without needing a shadow.
+    final Color fillCol = borderColor != null
+        ? t.fill
+        : (strong ? Color.lerp(t.fill, const Color(0xFFFFFFFF), .05)! : t.fill);
+
+    // The outline: an explicit override wins, otherwise the style's own rule.
+    // Modern framing reads as a *lit edge* rather than a uniform wire — the
+    // top is always a touch brighter than the bottom.
+    final Border outline = borderColor != null
+        ? Border.all(color: borderColor)
+        : (t.borderWidth > 0 ? t.border : const Border());
+
+    final bool wantSheen = sheen || t.sheen;
+
     return BoxDecoration(
-      color: strong ? fillStrong : fill,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: borderColor ?? edge),
-      gradient: sheen
-          ? const LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              stops: [0, .45, 1],
-              colors: [sheenColor, Colors.transparent, Colors.transparent],
-            )
-          : null,
+      color: t.gradient == null ? fillCol : null,
+      gradient: t.gradient ??
+          (wantSheen
+              ? const LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  stops: [0, .45, 1],
+                  colors: [sheenColor, Colors.transparent, Colors.transparent],
+                )
+              : null),
+      borderRadius: BorderRadius.circular(
+          radius == AmosRadius.lg ? t.radiusLg : t.radiusFor(radius)),
+      border: outline,
+      boxShadow: t.shadow,
     );
   }
+
+  /// The `BackdropFilter` sigma for the active style; `0` means "do not blur".
+  static double get activeBlur => AmosStyleScope.tokens.blurSigma;
+
+  /// Whether the active style wants a live backdrop blur at all.
+  static bool get usesBlur => AmosStyleScope.tokens.blurSigma > 0;
 
   static const Color sheenColor = Color(0x14C8102E);
 }
@@ -153,10 +200,13 @@ class AmosSpacing {
 class AmosRadius {
   AmosRadius._();
 
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 18;
-  static const double xl = 24;
+  // Bumped from 8/12/18/24: modern dark UI reads large, soft radii as
+  // current and tight, small ones as wireframe. The per-style tokens still
+  // override these — these are the fallbacks.
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 20;
+  static const double xl = 28;
   static const double pill = 999;
 }
 

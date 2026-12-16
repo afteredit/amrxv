@@ -58,6 +58,7 @@ Future<AppGraph> buildAppGraph() async {
 
   await auth.restore();
   sync.loadAutoSync();
+  data.loadPreferences();
   data.reloadAll();
 
   return AppGraph(auth: auth, sync: sync, data: data, repos: repos, api: api);

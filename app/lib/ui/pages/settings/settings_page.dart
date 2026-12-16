@@ -6,6 +6,7 @@ import '../../../core/export.dart';
 import '../../../core/formatters.dart';
 import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
+import '../../../core/theme_style.dart';
 import '../../../data/models.dart';
 import '../../../state/app_scope.dart';
 import '../shell_helpers.dart';
@@ -164,6 +165,15 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'ظاهر',
             icon: Icons.palette_outlined,
             children: [
+              _Tile(
+                icon: Icons.style_outlined,
+                title: 'استایل ظاهری',
+                subtitle:
+                    '${scope.data.themeStyle.fa} — ${scope.data.themeStyle.blurb}',
+                trailing: const Icon(Icons.chevron_left,
+                    size: 18, color: AmosColors.textMuted),
+                onTap: () => _pickThemeStyle(context, scope),
+              ),
               const _Tile(
                 icon: Icons.dark_mode_outlined,
                 title: 'تم تیره',
@@ -264,7 +274,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: Icons.apps,
                 title: 'AMIR OS',
                 subtitle:
-                    'نسخه Phase 5 · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
+                    'نسخه ۱٫۰ رسمی · لوکال‌فیرست · بدون تبلیغات · بدون ردیابی',
+                trailing: StatusPill('پایدار', color: AmosColors.success),
               ),
               _Tile(
                 icon: Icons.storage_outlined,
@@ -503,6 +514,62 @@ class _SettingsPageState extends State<SettingsPage> {
 
   static String _encode(Map<String, Object?> row) => jsonEncode(row);
 
+  /// Shows the ten switchable visual styles and applies the chosen one.
+  Future<void> _pickThemeStyle(BuildContext context, AppScope scope) async {
+    final selected = scope.data.themeStyle;
+    final picked = await showModalBottomSheet<AmosThemeStyle>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * .82,
+          ),
+          decoration: BoxDecoration(
+            color: AmosColors.surface,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(AmosRadius.xl)),
+            border: const Border(top: BorderSide(color: AmosGlass.edgeStrong)),
+          ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(AmosSpacing.lg, AmosSpacing.lg,
+                AmosSpacing.lg, AmosSpacing.xl),
+            shrinkWrap: true,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('استایل ظاهری',
+                        style: AmosType.h2.copyWith(fontSize: 17)),
+                  ),
+                  Text(
+                    '${Fmt.toFa(AmosThemeStyle.values.length)} استایل',
+                    style: AmosType.caption,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'سطح‌ها، گوشه‌ها، کادرها و عمق بر اساس انتخاب بازطراحی '
+                'می‌شوند؛ رنگ و تایپوگرافی ثابت می‌مانند.',
+                style: AmosType.bodySmall,
+              ),
+              const SizedBox(height: AmosSpacing.lg),
+              for (final style in AmosThemeStyle.values)
+                _StyleOption(
+                  style: style,
+                  selected: style == selected,
+                  onTap: () => Navigator.of(sheetContext).pop(style),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked != null) scope.data.setThemeStyle(picked);
+  }
+
   Future<void> _exportJson(BuildContext context) async {
     try {
       final scope = AppScope.read(context);
@@ -649,5 +716,104 @@ class _Tile extends StatelessWidget {
 
     if (onTap == null) return content;
     return InkWell(onTap: onTap, child: content);
+  }
+}
+
+/// One row in the style picker: a live sample of the surface it will produce.
+class _StyleOption extends StatelessWidget {
+  const _StyleOption({
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AmosThemeStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensFor(style);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AmosRadius.md),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AmosColors.primary.withOpacity(.10)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AmosRadius.md),
+              border: Border.all(
+                color: selected ? AmosColors.primary : AmosColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // A real sample of the surface, not a swatch of colour — the
+                // whole point of these styles is how they treat depth.
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: t.decoration(radius: t.radiusMd, strong: true),
+                  child: Center(
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: AmosColors.primary,
+                        borderRadius:
+                            BorderRadius.circular(t.radiusSm.clamp(0, 12).toDouble()),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              style.fa,
+                              style: AmosType.body.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? AmosColors.primary
+                                    : AmosColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          Text(style.en, style: AmosType.caption),
+                          const SizedBox(width: 8),
+                          if (selected)
+                            const Icon(Icons.check_circle,
+                                size: 17, color: AmosColors.primary)
+                          else
+                            const Icon(Icons.radio_button_unchecked,
+                                size: 17, color: AmosColors.textMuted),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(style.blurb, style: AmosType.caption),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
