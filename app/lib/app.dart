@@ -40,10 +40,13 @@ class _MaterialApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The style chosen in Settings drives ThemeData itself, so the whole
+    // app — not just its borders — repaints when it changes.
+    final style = AmosStyleScope.of(context);
     return MaterialApp(
       title: 'AMIR OS',
       debugShowCheckedModeBanner: false,
-      theme: buildAmosTheme(),
+      theme: buildAmosTheme(style),
       locale: const Locale('fa'),
       supportedLocales: amosSupportedLocales,
       localizationsDelegates: amosLocalizationsDelegates,
@@ -178,7 +181,8 @@ class _RootShellState extends State<_RootShell> {
 }
 
 /// Re-exported so `main.dart` and tests can build the same theme.
-ThemeData amosTheme() => buildAmosTheme();
+ThemeData amosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) =>
+    buildAmosTheme(style);
 
 /// AMIR OS brand colors (re-export for convenience).
 typedef AmosPalette = AmosColors;

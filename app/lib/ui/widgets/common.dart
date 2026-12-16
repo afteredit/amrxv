@@ -96,7 +96,7 @@ class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
     required this.child,
-    this.radius = AmosRadius.lg,
+    this.radius,
     this.sheen = false,
     this.sigma,
     this.color,
@@ -104,7 +104,10 @@ class GlassPanel extends StatelessWidget {
   });
 
   final Widget child;
-  final double radius;
+
+  /// `null` means "use the active style's radius". Navigation bars pass the
+  /// style's own [AmosStyleTokens.navRadius] so they follow it exactly.
+  final double? radius;
   final bool sheen;
 
   /// Backdrop blur. `null` means "ask the active style" — flat styles get no
@@ -120,11 +123,11 @@ class GlassPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AmosStyleScope.tokens;
     final effectiveSigma = sigma ?? t.blurSigma;
-    final r = BorderRadius.circular(radius == AmosRadius.lg ? t.radiusLg : radius);
+    final r = BorderRadius.circular(radius ?? t.radiusLg);
 
     Widget surface = DecoratedBox(
       decoration: color == null && border == null
-          ? AmosGlass.box(radius: radius, sheen: sheen, strong: true)
+          ? AmosGlass.box(radius: radius ?? t.radiusLg, sheen: sheen, strong: true)
           : BoxDecoration(
               color: color ?? t.fill,
               borderRadius: r,
@@ -398,6 +401,8 @@ class AmosButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AmosStyleScope.tokens;
+
     final child = busy
         ? const SizedBox(
             width: 16,
@@ -414,17 +419,63 @@ class AmosButton extends StatelessWidget {
               Text(label),
             ],
           );
-    final btn = ElevatedButton(
+
+    // The style owns the shape and the fill. A style that also defines a
+    // gradient (Skeuomorphism, Maximalism) renders a transparent button over
+    // that gradient, so the gradient is actually visible.
+    final ButtonStyle base = danger
+        ? ElevatedButton.styleFrom(
+            backgroundColor: AmosColors.surfaceRaised,
+            foregroundColor: AmosColors.error,
+            side: const BorderSide(color: AmosColors.error),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(t.buttonRadius),
+            ),
+            textStyle: AmosType.button,
+          )
+        : ElevatedButton.styleFrom(
+            backgroundColor: t.buttonGradient == null
+                ? t.buttonFill
+                : Colors.transparent,
+            foregroundColor: AmosColors.textOnPrimary,
+            disabledBackgroundColor: AmosColors.surfaceRaised,
+            disabledForegroundColor: AmosColors.textMuted,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(t.buttonRadius),
+            ),
+            textStyle: AmosType.button,
+            overlayColor: MaterialStateProperty.resolveWith((states) {
+              if (states.contains(MaterialState.pressed)) {
+                return Colors.white.withOpacity(.22);
+              }
+              if (states.contains(MaterialState.hovered)) {
+                return Colors.white.withOpacity(.12);
+              }
+              return null;
+            }),
+          );
+
+    Widget btn = ElevatedButton(
       onPressed: busy ? null : onPressed,
-      style: danger
-          ? ElevatedButton.styleFrom(
-              backgroundColor: AmosColors.surfaceRaised,
-              foregroundColor: AmosColors.error,
-              side: const BorderSide(color: AmosColors.error),
-            )
-          : null,
+      style: base,
       child: child,
     );
+
+    // Custom depth: Flutter's `elevation` cannot express a hard offset
+    // shadow (Brutalism) or a dual opposed shadow (Neumorphism), so the
+    // style's own BoxShadows are drawn directly around the button.
+    btn = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(t.buttonRadius),
+        gradient: danger ? null : t.buttonGradient,
+        color: danger || t.buttonGradient != null ? null : t.buttonFill,
+        boxShadow: danger ? const [] : t.buttonShadow,
+      ),
+      child: btn,
+    );
+
     if (!expanded) return btn;
     return SizedBox(width: double.infinity, child: btn);
   }

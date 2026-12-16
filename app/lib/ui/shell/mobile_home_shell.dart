@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/theme_style.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
 import '../pages/settings/settings_page.dart';
@@ -31,11 +32,11 @@ class _AndroidHomeShellState extends State<AndroidHomeShell> {
       const SettingsPage(),
     ];
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: GlassPanel(
-        radius: 0,
-        color: const Color(0xE618191C),
+            radius: AmosStyleScope.tokens.navRadius,
+        color: AmosStyleScope.tokens.navFill,
         border: const Border(top: BorderSide(color: AmosGlass.edge)),
         child: SafeArea(
           child: SizedBox(

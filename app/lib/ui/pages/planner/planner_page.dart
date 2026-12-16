@@ -283,7 +283,7 @@ class _PlannerTile extends StatelessWidget {
                       if (task.scheduledTime != null)
                         Text(task.scheduledTime!, style: AmosType.caption),
                       if (task.recurring != null)
-                        const Text('تکراری', style: AmosType.caption),
+                        Text('تکراری', style: AmosType.caption),
                     ],
                   ),
                 ],

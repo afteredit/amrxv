@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/theme_style.dart';
 import '../widgets/common.dart';
 import '../../state/app_scope.dart';
 import '../pages/dashboard/dashboard_page.dart';
@@ -56,7 +57,7 @@ class _CompactShellState extends State<CompactShell> {
     final current = items[_index];
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: widget.embedded
             ? Text(current.fa, style: AmosType.h3.copyWith(fontSize: 15))
@@ -117,8 +118,8 @@ class _CompactShellState extends State<CompactShell> {
       bottomNavigationBar: widget.embedded
           ? null
           : GlassPanel(
-              radius: 0,
-              color: const Color(0xE618191C),
+            radius: AmosStyleScope.tokens.navRadius,
+              color: AmosStyleScope.tokens.navFill,
               border: const Border(top: BorderSide(color: AmosGlass.edge)),
               child: SafeArea(
                 child: SizedBox(

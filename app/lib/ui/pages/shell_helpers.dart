@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../core/theme_style.dart';
 import 'search/global_search_page.dart';
 import 'notifications/notifications_page.dart';
 
@@ -49,7 +50,7 @@ class AmosPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         automaticallyImplyLeading: showBack,
         title: Column(

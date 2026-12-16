@@ -84,6 +84,22 @@ class AmosStyleTokens {
     this.sheen = false,
     this.gutter = AmosSpacing.lg,
     this.flat = false,
+    this.scaffold = const Color(0xFF0B0B0C),
+    this.weightDelta = 0,
+    this.fontScale = 1,
+    this.letterSpacing = 0,
+    this.buttonRadius = 14,
+    this.buttonFill = const Color(0xFFC8102E),
+    this.buttonGradient,
+    this.buttonShadow = const [
+      BoxShadow(color: Color(0x4D000000), blurRadius: 20, offset: Offset(0, 8)),
+    ],
+    this.inputFill = const Color(0x0FFFFFFF),
+    this.inputRadius = 14,
+    this.dialogRadius = 22,
+    this.dividerColor = const Color(0x14FFFFFF),
+    this.navRadius = 24,
+    this.navFill = const Color(0xE618191C),
   });
 
   final double radiusSm;
@@ -120,6 +136,37 @@ class AmosStyleTokens {
 
   /// True when the style deliberately has no depth at all.
   final bool flat;
+
+  // ---------------------------------------------------- whole-app tokens
+  //
+  // These are what make a style *be* a style rather than a border treatment:
+  // they drive ThemeData and every `AmosType` read, so the typography, the
+  // page background, buttons, inputs, dialogs and dividers all move together.
+
+  /// Page background.
+  final Color scaffold;
+
+  /// Added to every font weight. `+100` lifts body copy from w400 to w500;
+  /// Brutalism uses `+200` so even captions read as headings.
+  final int weightDelta;
+
+  /// Multiplied into every font size.
+  final double fontScale;
+
+  /// Added to every letter-spacing value, in logical pixels.
+  final double letterSpacing;
+
+  // controls
+  final double buttonRadius;
+  final Color buttonFill;
+  final Gradient? buttonGradient;
+  final List<BoxShadow> buttonShadow;
+  final Color inputFill;
+  final double inputRadius;
+  final double dialogRadius;
+  final Color dividerColor;
+  final double navRadius;
+  final Color navFill;
 
   BorderRadius get radius => BorderRadius.circular(radiusLg);
 
@@ -186,6 +233,26 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         ),
         bevel: true,
         gutter: 14,
+
+        scaffold: Color(0xFF121316),
+        weightDelta: 100,
+        letterSpacing: 0.1,
+        buttonRadius: 12,
+        buttonFill: Color(0xFF2A2C31),
+        buttonGradient: LinearGradient(
+          begin: AlignmentDirectional.topCenter,
+          end: AlignmentDirectional.bottomCenter,
+          colors: [Color(0xFF34373D), Color(0xFF1E1F24)],
+        ),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x8A000000), blurRadius: 14, offset: Offset(0, 7)),
+        ],
+        inputFill: Color(0xFF1B1C20),
+        inputRadius: 10,
+        dialogRadius: 16,
+        dividerColor: Color(0x22000000),
+        navRadius: 16,
       );
 
     case AmosThemeStyle.neumorphism:
@@ -216,6 +283,22 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           stops: [0.0, 0.5, 1.0],
         ),
         gutter: 16,
+
+        scaffold: Color(0xFF17181B),
+        letterSpacing: 0.1,
+        buttonRadius: 20,
+        buttonFill: Color(0xFF17181B),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x66000000), blurRadius: 18, offset: Offset(7, 7)),
+          BoxShadow(
+              color: Color(0x1FFFFFFF), blurRadius: 16, offset: Offset(-7, -7)),
+        ],
+        inputFill: Color(0xFF17181B),
+        inputRadius: 16,
+        dialogRadius: 26,
+        dividerColor: Color(0x0DFFFFFF),
+        navRadius: 26,
       );
 
     case AmosThemeStyle.glassmorphism:
@@ -262,6 +345,21 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
           stops: [0.0, 0.4, 1.0],
         ),
         gutter: 18,
+
+        scaffold: Color(0xFF141519),
+        weightDelta: 100,
+        fontScale: 1.03,
+        buttonRadius: 22,
+        buttonFill: Color(0xFF2E3138),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x4D000000), blurRadius: 14, offset: Offset(0, 8)),
+        ],
+        inputFill: Color(0xFF22242B),
+        inputRadius: 22,
+        dialogRadius: 30,
+        dividerColor: Color(0x14FFFFFF),
+        navRadius: 30,
       );
 
     case AmosThemeStyle.brutalism:
@@ -275,12 +373,31 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         borderWidth: 2,
         border: Border.fromBorderSide(BorderSide(
             color: Color(0xFFEDE9E3), width: 2, style: BorderStyle.solid)),
+        // Bone, not black: the scaffold is pure black, so a black offset
+        // shadow would simply vanish. A light hard shadow is what makes the
+        // brutalist "cut out and paste" read on a dark ground.
         shadow: [
-          BoxShadow(color: Color(0xFF000000), blurRadius: 0, offset: Offset(7, 7)),
+          BoxShadow(
+              color: Color(0xFFEDE9E3), blurRadius: 0, offset: Offset(6, 6)),
         ],
         fill: Color(0xFF141518),
         gutter: 12,
         flat: true,
+        scaffold: Color(0xFF000000),
+        weightDelta: 200,
+        fontScale: 1.02,
+        letterSpacing: -0.2,
+        buttonRadius: 0,
+        buttonFill: Color(0xFFC8102E),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0xFFEDE9E3), blurRadius: 0, offset: Offset(6, 6)),
+        ],
+        inputFill: Color(0xFF0A0A0B),
+        inputRadius: 0,
+        dialogRadius: 0,
+        dividerColor: Color(0xFFEDE9E3),
+        navRadius: 0,
       );
 
     case AmosThemeStyle.minimalism:
@@ -303,6 +420,17 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         fill: Color(0x05FFFFFF),
         gutter: 16,
         flat: true,
+
+        weightDelta: -100,
+        fontScale: 0.97,
+        letterSpacing: 0.3,
+        buttonRadius: 10,
+        buttonShadow: [],
+        inputFill: Color(0x00000000),
+        inputRadius: 8,
+        dialogRadius: 14,
+        dividerColor: Color(0x0FFFFFFF),
+        navRadius: 0,
       );
 
     case AmosThemeStyle.maximalism:
@@ -328,6 +456,26 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         ),
         sheen: true,
         gutter: 18,
+
+        scaffold: Color(0xFF121016),
+        weightDelta: 100,
+        fontScale: 1.06,
+        letterSpacing: -0.3,
+        buttonRadius: 999,
+        buttonGradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFFC8102E), Color(0xFF6B2FD6)],
+        ),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x66C8102E), blurRadius: 22, offset: Offset(0, 10)),
+        ],
+        inputFill: Color(0x1A1B1620),
+        inputRadius: 18,
+        dialogRadius: 28,
+        dividerColor: Color(0x59C8102E),
+        navRadius: 999,
       );
 
     case AmosThemeStyle.liquidGlass:
@@ -359,6 +507,19 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         bevel: true,
         sheen: true,
         gutter: 20,
+
+        letterSpacing: 0.2,
+        buttonRadius: 999,
+        buttonFill: Color(0xE6C8102E),
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10)),
+        ],
+        inputFill: Color(0x1AFFFFFF),
+        inputRadius: 999,
+        dialogRadius: 36,
+        dividerColor: Color(0x1FFFFFFF),
+        navRadius: 999,
       );
 
     case AmosThemeStyle.bentoGrid:
@@ -380,6 +541,16 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         fill: Color(0x0AFFFFFF),
         gutter: 12,
         flat: true,
+
+        weightDelta: 100,
+        fontScale: 0.97,
+        buttonRadius: 14,
+        buttonShadow: [],
+        inputFill: Color(0x0AFFFFFF),
+        inputRadius: 14,
+        dialogRadius: 18,
+        dividerColor: Color(0x1FFFFFFF),
+        navRadius: 18,
       );
 
     case AmosThemeStyle.spatialUI:
@@ -404,6 +575,18 @@ AmosStyleTokens tokensFor(AmosThemeStyle style) {
         fill: Color(0x10FFFFFF),
         blurSigma: 10,
         gutter: 20,
+
+        letterSpacing: 0.1,
+        buttonRadius: 16,
+        buttonShadow: [
+          BoxShadow(
+              color: Color(0x73000000), blurRadius: 30, offset: Offset(0, 16)),
+        ],
+        inputFill: Color(0x10FFFFFF),
+        inputRadius: 16,
+        dialogRadius: 26,
+        dividerColor: Color(0x1AFFFFFF),
+        navRadius: 26,
       );
   }
 }

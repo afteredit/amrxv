@@ -2,19 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'theme.dart';
+import 'theme_style.dart';
 
 /// Builds the AMIR OS [ThemeData] — dark-first, flat, minimal.
-ThemeData buildAmosTheme() {
+/// Builds the [ThemeData] for [style].
+///
+/// This is where a style stops being a border treatment and becomes the app:
+/// the page background, every text weight and size, buttons, inputs, dialogs,
+/// sheets and dividers all come from the same `AmosStyleTokens` recipe, so
+/// switching style moves the whole interface at once.
+ThemeData buildAmosTheme([AmosThemeStyle style = AmosThemeStyle.glassmorphism]) {
+  final t = tokensFor(style);
+
   final base = ThemeData(
     brightness: Brightness.dark,
     useMaterial3: false,
-    scaffoldBackgroundColor: AmosColors.background,
+    scaffoldBackgroundColor: t.scaffold,
     fontFamily: AmosType.fontFamily,
   );
 
-  const inputBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(AmosRadius.md)),
-    borderSide: BorderSide(color: AmosColors.border),
+  final inputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(t.inputRadius)),
+    borderSide: BorderSide(color: t.borderWidth > 0 ? t.border.top.color : AmosColors.border),
   );
 
   return base.copyWith(
@@ -43,8 +52,8 @@ ThemeData buildAmosTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AmosRadius.lg),
-        side: const BorderSide(color: AmosGlass.edge),
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        side: BorderSide(color: t.borderWidth > 0 ? t.border.top.color : AmosGlass.edge),
       ),
     ),
     dialogTheme: DialogTheme(
@@ -53,15 +62,15 @@ ThemeData buildAmosTheme() {
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.black54,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AmosRadius.xl),
-        side: const BorderSide(color: AmosGlass.edgeStrong),
+        borderRadius: BorderRadius.circular(t.dialogRadius),
+        side: BorderSide(color: t.borderWidth > 0 ? t.border.top.color : AmosGlass.edgeStrong),
       ),
       titleTextStyle: AmosType.h2,
       contentTextStyle: AmosType.body,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AmosColors.surfaceRaised,
+      fillColor: t.inputFill,
       hintStyle: AmosType.body.copyWith(color: AmosColors.textMuted),
       labelStyle: AmosType.bodySmall,
       floatingLabelStyle: const TextStyle(color: AmosColors.primary),
@@ -79,31 +88,60 @@ ThemeData buildAmosTheme() {
     // Interaction feedback stays quiet: a short Cherry Red wash on hover and
     // press, never a colour change. Selection is the same red, always.
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AmosColors.primary,
-        foregroundColor: AmosColors.textOnPrimary,
-        disabledBackgroundColor: AmosColors.surfaceRaised,
-        disabledForegroundColor: AmosColors.textMuted,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AmosRadius.md),
+      style: ButtonStyle(
+        backgroundColor: MaterialStatePropertyAll<Color?>(
+            t.buttonGradient == null ? t.buttonFill : Colors.transparent),
+        foregroundColor:
+            const MaterialStatePropertyAll<Color?>(AmosColors.textOnPrimary),
+        disabledBackgroundColor:
+            const MaterialStatePropertyAll<Color?>(AmosColors.surfaceRaised),
+        disabledForegroundColor:
+            const MaterialStatePropertyAll<Color?>(AmosColors.textMuted),
+        elevation: MaterialStatePropertyAll<double>(
+            t.buttonShadow.isEmpty ? 0 : 4),
+        shadowColor: MaterialStatePropertyAll<Color?>(
+            t.buttonShadow.isEmpty ? Colors.transparent : t.buttonShadow.first.color),
+        padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        shape: MaterialStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(t.buttonRadius),
+          ),
         ),
-        textStyle: AmosType.button,
-        // No explicit overlay: styleFrom derives a quiet wash from the white
-        // foreground, denser on press than on hover.
+        textStyle: MaterialStatePropertyAll<TextStyle>(AmosType.button),
+        overlayColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.pressed)) {
+            return Colors.white.withOpacity(.22);
+          }
+          if (states.contains(MaterialState.hovered)) {
+            return Colors.white.withOpacity(.12);
+          }
+          return null;
+        }),
       ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AmosColors.textPrimary,
-        side: const BorderSide(color: AmosColors.borderStrong),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AmosRadius.md),
+    ),    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor:
+            const MaterialStatePropertyAll<Color?>(AmosColors.textPrimary),
+        side: MaterialStatePropertyAll<BorderSide>(BorderSide(
+            color: t.borderWidth > 0
+                ? t.border.top.color
+                : AmosColors.borderStrong)),
+        padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+        shape: MaterialStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(t.buttonRadius),
+          ),
         ),
-        textStyle: AmosType.button,
-        overlayColor: AmosColors.primary.withOpacity(.16),
+        textStyle: MaterialStatePropertyAll<TextStyle>(AmosType.button),
+        overlayColor: MaterialStateProperty.resolveWith((states) {
+          if (states.contains(MaterialState.pressed) ||
+              states.contains(MaterialState.hovered)) {
+            return AmosColors.primary.withOpacity(.16);
+          }
+          return null;
+        }),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -146,9 +184,9 @@ ThemeData buildAmosTheme() {
             : AmosColors.surfaceRaised,
       ),
     ),
-    dividerTheme: const DividerThemeData(
-      color: AmosColors.border,
-      thickness: 1,
+    dividerTheme: DividerThemeData(
+      color: t.dividerColor,
+      thickness: t.dividerColor.opacity > .5 ? 2 : 1,
       space: 1,
     ),
     snackBarTheme: SnackBarThemeData(
@@ -185,14 +223,15 @@ ThemeData buildAmosTheme() {
       ),
       textStyle: AmosType.body,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AmosColors.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: AmosColors.borderStrong,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AmosRadius.xl)),
-        side: BorderSide(color: AmosGlass.edge),
+        borderRadius: BorderRadius.vertical(
+            top: Radius.circular(t.dialogRadius)),
+        side: BorderSide(color: t.borderWidth > 0 ? t.border.top.color : AmosGlass.edge),
       ),
     ),
     timePickerTheme: TimePickerThemeData(

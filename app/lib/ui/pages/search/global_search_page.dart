@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
+import '../../../core/theme_style.dart';
 import '../../../state/app_scope.dart';
 import '../../../state/data_store.dart';
 import '../editors.dart';
@@ -83,7 +84,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: TextField(
           controller: _ctrl,

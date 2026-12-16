@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/formatters.dart';
 import '../../../core/secure_store.dart';
 import '../../../core/theme.dart';
+import '../../../core/theme_style.dart';
 import '../../../state/app_scope.dart';
 import '../shell_helpers.dart';
 import '../../widgets/common.dart';
@@ -140,7 +141,7 @@ class _ServerConnectionPageState extends State<ServerConnectionPage> {
     final loggedIn = auth.isAuthenticated;
 
     return Scaffold(
-      backgroundColor: AmosColors.background,
+      backgroundColor: AmosStyleScope.tokens.scaffold,
       appBar: AppBar(
         title: Text('اتصال سرور',
             style: AmosType.h3.copyWith(fontSize: 16)),
