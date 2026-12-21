@@ -44,36 +44,15 @@ jobs:
         run: flutter --version
 
       - name: Generate platform scaffolding
-        # The repository carries the custom Android/Windows sources; flutter
-        # create fills in whatever else the build needs (gradle wrapper,
-        # res/values, styles, ...). git checkout then restores our files so
-        # the customisations are never overwritten.
+        # android/ and windows/ are not in the repository — flutter create
+        # produces them fresh on every run so the scaffolding always matches
+        # this pinned SDK. git checkout then puts our lib/, pubspec and
+        # analysis options back over whatever the template wrote.
         run: |
           flutter create --platforms=android,windows --org com.amiros --project-name amir_os .
-          git checkout -- android windows pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          git checkout -- pubspec.yaml lib analysis_options.yaml
           # The stock template test pumps a `MyApp` this project does not have.
           rm -f test/widget_test.dart
-
-      - name: Install system SQLite (unit tests link against libsqlite3)
-        # The unit tests link against libsqlite3, which the runner image does
-        # not always carry. A transient mirror failure must not fail the job,
-        # so the refresh is best-effort and the install is retried.
-        run: |
-          sudo apt-get update -q || true
-          ok=0
-          for i in 1 2 3; do
-            if sudo apt-get install -y -q --no-install-recommends libsqlite3-dev; then
-              ok=1
-              break
-            fi
-            echo "attempt $i failed; retrying in 5s"
-            sleep 5
-          done
-          if [ "$ok" != 1 ]; then
-            echo "::error::could not install libsqlite3-dev"
-            exit 1
-          fi
-          dpkg -s libsqlite3-dev > /dev/null
 
       - name: Resolve dependencies
         run: flutter pub get
@@ -192,7 +171,7 @@ jobs:
       - name: Generate platform scaffolding
         run: |
           flutter create --platforms=android --org com.amiros --project-name amir_os .
-          git checkout -- android pubspec.yaml lib analysis_options.yaml assets 2>/dev/null || true
+          git checkout -- pubspec.yaml lib analysis_options.yaml
           rm -f test/widget_test.dart
 
       - name: Resolve dependencies
@@ -264,7 +243,7 @@ jobs:
         run: |
           flutter --version
           flutter create --platforms=windows --org com.amiros --project-name amir_os .
-          git checkout -- windows pubspec.yaml lib analysis_options.yaml assets 2>$null
+          git checkout -- pubspec.yaml lib analysis_options.yaml
           if (Test-Path test/widget_test.dart) { Remove-Item test/widget_test.dart }
 
       - name: Resolve dependencies
