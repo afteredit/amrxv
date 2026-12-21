@@ -1,9 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../state/app_scope.dart';
-import '../pages/dashboard/dashboard_page.dart';
 import '../pages/settings/settings_page.dart';
 import '../pages/shell_helpers.dart';
 import '../widgets/common.dart';
@@ -111,46 +112,55 @@ class _HomeTabState extends State<_HomeTab> {
     final scope = AppScope.of(context);
     final prefs = scope.data.launcherPrefs;
 
-    return SafeArea(
-      child: GestureDetector(
-        behavior: HitTestBehavior.deferToChild,
-        onVerticalDragEnd: (d) {
-          if (!prefs.swipeUpOpensDrawer) return;
-          // A committed upward flick, not a scroll that happened to start here.
-          if ((d.primaryVelocity ?? 0) < -650) widget.onOpenDrawer?.call();
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ClockBlock(now: _now),
-                    const SizedBox(height: 18),
-                    const _HomeSearchBar(),
-                    if (prefs.showSuggestions &&
-                        scope.data.suggestedApps.isNotEmpty) ...[
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF30344F), Color(0xFF181D31), Color(0xFF413349)],
+        ),
+      ),
+      child: SafeArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.deferToChild,
+          onVerticalDragEnd: (d) {
+            if (!prefs.swipeUpOpensDrawer) return;
+            // A committed upward flick, not a scroll that happened to start here.
+            if ((d.primaryVelocity ?? 0) < -650) widget.onOpenDrawer?.call();
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ClockBlock(now: _now),
+                      const SizedBox(height: 24),
+                      const _HomeSearchBar(),
+                      if (prefs.showSuggestions &&
+                          scope.data.suggestedApps.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        SuggestedStrip(
+                          apps: scope.data.suggestedApps,
+                          prefs: prefs,
+                          onLaunch: (app) async {
+                            final ok =
+                                await AppDrawerController.launch(app.packageName);
+                            if (ok) scope.data.recordLaunch(app.packageName);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 18),
-                      SuggestedStrip(
-                        apps: scope.data.suggestedApps,
-                        prefs: prefs,
-                        onLaunch: (app) async {
-                          final ok =
-                              await AppDrawerController.launch(app.packageName);
-                          if (ok) scope.data.recordLaunch(app.packageName);
-                        },
-                      ),
+                      const _HomeWidgets(),
                     ],
-                    const SizedBox(height: 18),
-                    const _HomeWidgets(),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -181,7 +191,7 @@ class _ClockBlock extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${Jalali.weekdayNamesFa[(now.weekday + 1) % 7]}، '
-          '${j.day} ${Jalali.monthNamesFa[j.month - 1]} ${Fmt.toFa(j.year)}',
+          '${Fmt.toFa(j.day)} ${Jalali.monthNamesFa[j.month - 1]} ${Fmt.toFa(j.year)}',
           style: AmosType.bodySmall.copyWith(fontSize: 13),
         ),
         Text(
@@ -227,106 +237,93 @@ class _HomeWidgets extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    final scope = AppScope.of(context);
+    final now = DateTime.now();
+    final today =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final tasks = scope.repos.tasksByDate(today);
+    final completed = tasks.where((task) => task.isDone).length;
+    final upcoming = scope.data.events.where((event) => !event.start.isBefore(now)).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    final nextEvent = upcoming.isEmpty ? null : upcoming.first;
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TodayWidget(),
-        SizedBox(height: 12),
-        _QuickActions(),
+        Row(
+          children: [
+            Text('نمای امروز', style: AmosType.h3.copyWith(fontSize: 15)),
+            const Spacer(),
+            Text('فضای شخصی تو', style: AmosType.caption),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _HomeGlassCard(
+                icon: Icons.check_circle_outline,
+                title: 'کارهای امروز',
+                headline: '${Fmt.toFa(completed)} از ${Fmt.toFa(tasks.length)}',
+                detail: tasks.isEmpty ? 'هنوز کاری ثبت نشده' : '${Fmt.toFa(tasks.length - completed)} کار باقی‌مانده',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _HomeGlassCard(
+                icon: Icons.calendar_today_outlined,
+                title: 'برنامه بعدی',
+                headline: nextEvent?.title ?? 'وقت آزاد',
+                detail: nextEvent == null ? 'رویدادی در پیش نیست' : Fmt.clock(nextEvent.start),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const _QuickActions(),
       ],
     );
   }
 }
 
-class _TodayWidget extends StatelessWidget {
-  const _TodayWidget();
+/// A deliberately simple, frosted preview card; widget editing comes later.
+class _HomeGlassCard extends StatelessWidget {
+  const _HomeGlassCard({required this.icon, required this.title, required this.headline, required this.detail});
+  final IconData icon;
+  final String title;
+  final String headline;
+  final String detail;
 
   @override
   Widget build(BuildContext context) {
-    final scope = AppScope.of(context);
-    final now = DateTime.now();
-    final today =
-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final todaysTasks = scope.repos.tasksByDate(today);
-    final upcoming = scope.data.events.take(3).toList();
-
-    return Container(
-      decoration: AmosGlass.box(radius: AmosRadius.md),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          height: 150,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.10),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withOpacity(.18)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.today_outlined,
-                  size: 15, color: AmosColors.primary),
-              const SizedBox(width: 7),
-              Text('امروز', style: AmosType.h3.copyWith(fontSize: 14)),
+              Icon(icon, color: const Color(0xFFD9D8FF), size: 21),
               const Spacer(),
-              StatusPill('${Fmt.toFa(todaysTasks.length)} کار'),
+              Text(title, style: AmosType.caption.copyWith(color: Colors.white70)),
+              const SizedBox(height: 5),
+              Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: AmosType.h3.copyWith(color: Colors.white, fontSize: 17)),
+              const SizedBox(height: 3),
+              Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: AmosType.caption.copyWith(color: Colors.white70)),
             ],
           ),
-          const SizedBox(height: 12),
-          if (todaysTasks.isEmpty && upcoming.isEmpty)
-            Text('برای امروز چیزی ثبت نشده است', style: AmosType.bodySmall)
-          else ...[
-            for (final t in todaysTasks.take(4))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Icon(
-                      t.isDone
-                          ? Icons.check_circle
-                          : (t.isOverdue
-                              ? Icons.error_outline
-                              : Icons.radio_button_unchecked),
-                      size: 16,
-                      color: t.isDone
-                          ? AmosColors.success
-                          : (t.isOverdue
-                              ? AmosColors.error
-                              : AmosColors.textMuted),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        t.title,
-                        style: AmosType.bodySmall.copyWith(
-                          color: AmosColors.textPrimary,
-                          decoration: t.isDone ? TextDecoration.lineThrough : null,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (t.scheduledTime != null)
-                      Text(t.scheduledTime!, style: AmosType.caption),
-                  ],
-                ),
-              ),
-            if (upcoming.isNotEmpty) ...[
-              const Divider(height: 18),
-              for (final e in upcoming)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.event_outlined,
-                          size: 15, color: AmosColors.info),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(e.title,
-                            style: AmosType.bodySmall, maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                      Text(Fmt.clock(e.start), style: AmosType.caption),
-                    ],
-                  ),
-                ),
-            ],
-          ],
-        ],
+        ),
       ),
     );
   }
